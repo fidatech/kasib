@@ -104,7 +104,7 @@ class PartyController extends CrudController
         if (! $record) {
             $fields[] = ['name' => 'currencies', 'label' => 'Currencies and opening balances', 'type' => 'currencies', 'virtual' => true, 'col' => 12,
                 'options' => Currency::active()->orderBy('sort')->pluck('code', 'id')->all(), 'default' => Currency::base()->id,
-                'sides' => $money ? ['debit' => __('Balance')] : ['credit' => __('We owe them'), 'debit' => __('They owe us')],
+                'sides' => $money ? ['debit' => __('Balance')] : ['credit' => __('Credit'), 'debit' => __('Debit')],
                 'side' => $money ? 'debit' : 'credit', 'rules' => ['nullable', 'array'],
                 'help' => 'Tick the currencies this account uses. Leave a balance empty when the account starts with nothing.'];
         }
@@ -144,14 +144,16 @@ class PartyController extends CrudController
             $balance = Num::money($account->total?->balance ?? 0);
             // a money account holds a debit balance; a party we owe holds a credit balance
             $shown = $money ? $balance : Num::money(Num::neg($balance));
-            [$tag, $tone] = match (true) {
-                Num::isZero($shown) => [__('settled'), 'zero'],
-                $money => Num::isPositive($shown) ? [null, 'in'] : [__('overdrawn'), 'out'],
-                default => Num::isPositive($shown) ? [__('we owe'), 'out'] : [__('owes us'), 'in'],
+            // no words: a credit balance (money held, or held for the account) is green with an arrow up,
+            // a debit balance red with an arrow down
+            $tone = match (true) {
+                Num::isZero($shown) => 'zero',
+                Num::isPositive($shown) => 'in',
+                default => 'out',
             };
             $lines[] = [
                 'Currency' => ['text' => $account->currency->code, 'class' => 'cur-cell', 'url' => route('accounts.statement', $this->routeParams() + ['id' => $record->id, 'currency' => $account->currency_id])],
-                'Balance' => ['text' => money(Num::abs($shown)), 'class' => 'num bal-cell amt-'.$tone, 'tag' => $tag, 'tone' => $tone],
+                'Balance' => ['text' => money(Num::abs($shown)), 'class' => 'num bal-cell amt-'.$tone, 'tone' => $tone, 'arrow' => true],
             ];
         }
 

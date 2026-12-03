@@ -63,11 +63,11 @@
                     <th>{{ __('Date') }}</th><th>{{ __('No.') }}</th><th>{{ __('Details') }}</th>
                     <th class="text-end">{{ $group->isMoney() ? __('In') : __('Paid to them') }}</th>
                     <th class="text-end">{{ $group->isMoney() ? __('Out') : __('Received from them') }}</th>
-                    <th class="text-end">{{ $group->isMoney() ? __('Balance') : __('We owe them') }}</th>
+                    <th class="text-end">{{ __('Balance') }}</th>
                 </tr>
             </thead>
             <tbody>
-                <tr class="fw-semibold"><td colspan="5">{{ __('Balance before :date', ['date' => fmt_date($from)]) }}</td><td class="text-end text-nowrap">{{ money($opening, $account->currency->code) }}</td></tr>
+                <tr class="fw-semibold"><td colspan="5">{{ __('Balance before :date', ['date' => fmt_date($from)]) }}</td>@include('accounts.balance-cell', ['amount' => $opening, 'code' => $account->currency->code])</tr>
                 @foreach ($rows as $row)
                     <tr>
                         <td class="text-nowrap">{{ fmt_date($row['line']->date) }}</td>
@@ -75,15 +75,16 @@
                         <td>{{ $row['line']->memo ?: $row['line']->entry->description }}</td>
                         <td class="text-end text-nowrap">{{ \App\Support\Num::isZero($row['line']->debit) ? '' : money($row['line']->debit) }}</td>
                         <td class="text-end text-nowrap">{{ \App\Support\Num::isZero($row['line']->credit) ? '' : money($row['line']->credit) }}</td>
-                        <td class="text-end text-nowrap">{{ money($row['balance']) }}</td>
+                        @include('accounts.balance-cell', ['amount' => $row['balance'], 'code' => null])
                     </tr>
                 @endforeach
-                <tr class="fw-semibold"><td colspan="5">{{ __('Balance on :date', ['date' => fmt_date($to)]) }}</td><td class="text-end text-nowrap">{{ money($closing, $account->currency->code) }}</td></tr>
+                <tr class="fw-semibold"><td colspan="5">{{ __('Balance on :date', ['date' => fmt_date($to)]) }}</td>@include('accounts.balance-cell', ['amount' => $closing, 'code' => $account->currency->code])</tr>
             </tbody>
         </table>
-        @unless ($group->isMoney())
-            <div class="form-text">{{ __('A balance below zero means they owe the business.') }}</div>
-        @endunless
+        <div class="bal-legend mt-2">
+            <span class="amt-in"><x-icon name="circle-arrow-up" class="bal-arrow" />{{ __('Credit') }}</span>
+            <span class="amt-out"><x-icon name="circle-arrow-down" class="bal-arrow" />{{ __('Debit') }}</span>
+        </div>
     </div>
 </div>
 @endsection

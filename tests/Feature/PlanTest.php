@@ -71,10 +71,10 @@ class PlanTest extends TestCase
         \App\Services\Vouchers::moneyOut($ahmad, \App\Services\Accounts::cash($main, $usd), today_iso(), '500');
 
         $page = $this->get('/accounts/customers')->assertOk()->assertSee('table-split', false)->assertSee('rowspan="2"', false);
-        // AFN: we owe him 5,000 (red); USD: he owes us 200 (green); each currency on its own line, leading to its statement
+        // AFN: in credit 5,000 (green, arrow up); USD: in debit 200 (red, arrow down); no words; each currency on its own line, leading to its statement
         $html = $page->getContent();
-        $this->assertMatchesRegularExpression('~class="num bal-cell amt-out"[^>]*>\s*<span dir="ltr">5,000\.00</span>\s*<span class="bal-tag is-out">we owe</span>~', $html);
-        $this->assertMatchesRegularExpression('~class="num bal-cell amt-in"[^>]*>\s*<span dir="ltr">200\.00</span>\s*<span class="bal-tag is-in">owes us</span>~', $html);
+        $this->assertMatchesRegularExpression('~class="num bal-cell amt-in"[^>]*>\s*<i class="fi bal-arrow">.*?#s-circle-arrow-up.*?</i>\s*<span dir="ltr">5,000\.00</span>\s*</td>~s', $html);
+        $this->assertMatchesRegularExpression('~class="num bal-cell amt-out"[^>]*>\s*<i class="fi bal-arrow">.*?#s-circle-arrow-down.*?</i>\s*<span dir="ltr">200\.00</span>\s*</td>~s', $html);
         $this->assertSame(1, substr_count($html, 'class="split-more"'));
         $page->assertSee('statement?currency='.$usd->id, false);
         // the cash box: one line for every currency, what it holds in green

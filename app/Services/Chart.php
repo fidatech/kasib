@@ -77,9 +77,9 @@ class Chart
 
     /** key => [name, Dari, Pashto, type, icon, group of the chart] : the pages under Accounts every business starts with */
     public const GROUPS = [
-        'cash' => ['Cash Accounts', 'حسابات نقدی', 'نغدي حسابونه', AccountGroup::MONEY, 'money-bill-wave', 'cash'],
-        'bank' => ['Bank Accounts', 'حسابات بانکی', 'بانکي حسابونه', AccountGroup::MONEY, 'building-columns', 'bank'],
-        'saraf' => ['Saraf Accounts', 'حسابات صرافان', 'د صرافانو حسابونه', AccountGroup::MONEY, 'coins', 'saraf'],
+        'cash' => ['Cash', 'نقد', 'نغدې', AccountGroup::MONEY, 'money-bill-wave', 'cash'],
+        'bank' => ['Banks', 'بانک‌ها', 'بانکونه', AccountGroup::MONEY, 'building-columns', 'bank'],
+        'saraf' => ['Sarafs', 'صرافان', 'صرافان', AccountGroup::MONEY, 'coins', 'saraf'],
         'customers' => ['Customers', 'مشتریان', 'پیرودونکي', AccountGroup::PARTY, 'users', 'customer_account'],
         'suppliers' => ['Suppliers', 'فروشندگان', 'عرضه کوونکي', AccountGroup::PARTY, 'truck', 'supplier_account'],
     ];

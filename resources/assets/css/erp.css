@@ -300,6 +300,11 @@
 .bal-capital { color: var(--bal-capital); }
 .bal-capital .bal-tag { background: var(--primary-soft); color: var(--bal-capital); }
 .bal-zero { color: var(--muted); font-weight: 600; }
+/* the arrow beside a balance: up and green for credit, down and red for debit, in place of words */
+.bal-arrow { font-size: .85em; margin-inline-end: 5px; vertical-align: -1px; }
+.amt-in .bal-arrow { color: var(--bal-due); }
+.amt-out .bal-arrow { color: var(--bal-owe); }
+.bal-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); }
 .stat-card .sc-value.bal-due { color: var(--bal-due); }
 .stat-card .sc-value.bal-owe { color: var(--bal-owe); }
 

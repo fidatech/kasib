@@ -63,7 +63,7 @@ class KasibTest extends TestCase
         $this->assertTrue(AccountGroup::byKey('cash')->isMoney());
         $this->assertFalse(AccountGroup::byKey('customers')->isMoney());
 
-        $this->get('/')->assertOk()->assertSee('Cash Accounts')->assertSee('Saraf Accounts')->assertSee('Suppliers')->assertSee('Money In');
+        $this->get('/')->assertOk()->assertSee('Cash')->assertSee('Sarafs')->assertSee('Suppliers')->assertSee('Money In');
 
         foreach (['/accounts/cash', '/accounts/bank', '/accounts/saraf', '/accounts/customers', '/accounts/suppliers', '/accounts/customers/create',
             '/money-in', '/money-in/create', '/money-out', '/money-out/create', '/transfers', '/transfers/create', '/exchanges', '/exchanges/create',
@@ -138,7 +138,7 @@ class KasibTest extends TestCase
         $this->assertSame('-50.00', $this->owed($ahmad, 'USD'));
         $this->booksBalance();
 
-        $this->get('/accounts/customers')->assertOk()->assertSeeInOrder(['AFN', '1,000.00', 'we owe', 'USD', '50.00', 'owes us']);
+        $this->get('/accounts/customers')->assertOk()->assertSeeInOrder(['AFN', 'amt-in', 'circle-arrow-up', '1,000.00', 'USD', 'amt-out', 'circle-arrow-down', '50.00'])->assertDontSee('owes us')->assertDontSee('we owe');
         $this->get('/accounts/customers/'.$ahmad->id.'/statement?currency='.$usd)->assertOk()->assertSee('Ahmad Trading')->assertSee('USD');
         $this->get('/reports/balances')->assertOk()->assertSee('Ahmad Trading');
         $this->get('/reports/balance-sheet')->assertOk()->assertSee('Customer accounts');
