@@ -6,13 +6,13 @@
 @endphp
 
 @section('content')
-<x-page-header :title="__('Roznamcha')" icon="book" :subtitle="__('The general ledger: every entry of every transaction.')">
+<x-page-header :title="__('Roznamcha')" icon="book" :subtitle="__('Every transaction, today unless other days are chosen.')">
 </x-page-header>
 
 @if ($balances)
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
-            <h2 class="h5 card-title mb-0">{{ $chosen ? $chosen->label() : __('Cash and banks') }}</h2>
+            <h2 class="h5 card-title mb-0">{{ $chosen ? $chosen->label() : ($group ? $group->label() : __('Cash, banks and sarafs')) }}@if (($f['currency'] ?? null) && ($c = $currencies->firstWhere('id', (int) $f['currency']))) · {{ $c->code }}@endif</h2>
             @if ($single)
                 @if (! $day)
                     <span class="badge bg-secondary-subtle text-secondary">{{ __('The branch did not open on this day') }}</span>
@@ -30,8 +30,8 @@
                     @foreach ($balances as $row)
                         <tr>
                             <td><strong>{{ $row['currency']->code }}</strong></td>
-                            <td class="text-end text-nowrap" dir="ltr">{{ money($row['before']) }}</td>
-                            <td class="text-end text-nowrap fw-semibold" dir="ltr">{{ money($row['after']) }}</td>
+                            @include('accounts.balance-cell', ['amount' => $row['before'], 'code' => null])
+                            @include('accounts.balance-cell', ['amount' => $row['after'], 'code' => null, 'strong' => true])
                             <td class="text-end text-nowrap {{ \App\Support\Num::isNegative($row['difference']) ? 'text-danger' : (\App\Support\Num::isZero($row['difference']) ? '' : 'text-success') }}" dir="ltr">{{ \App\Support\Num::isPositive($row['difference']) ? '+' : '' }}{{ money($row['difference']) }}</td>
                         </tr>
                     @endforeach
@@ -52,6 +52,15 @@
                     <option value="">{{ __('All') }}</option>
                     @foreach ($accounts as $account)
                         <option value="{{ $account->id }}" @selected((int) ($f['account'] ?? 0) === $account->id)>{{ $account->label() }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1" for="j-group">{{ __('Category') }}</label>
+                <select class="form-select" id="j-group" name="group">
+                    <option value="">{{ __('All') }}</option>
+                    @foreach ($groups as $g)
+                        <option value="{{ $g->id }}" @selected((int) ($f['group'] ?? 0) === $g->id)>{{ $g->label() }}</option>
                     @endforeach
                 </select>
             </div>
@@ -81,6 +90,22 @@
                         <option value="{{ $id }}" @selected((int) ($f['user'] ?? 0) === $id)>{{ $name }}</option>
                     @endforeach
                 </select>
+            </div>
+            <div class="col-6 col-md-auto">
+                <label class="form-label small mb-1" for="j-side">{{ __('Side') }}</label>
+                <select class="form-select" id="j-side" name="side">
+                    <option value="">{{ __('Both') }}</option>
+                    <option value="debit" @selected(($f['side'] ?? '') === 'debit')>{{ __('Debit') }}</option>
+                    <option value="credit" @selected(($f['side'] ?? '') === 'credit')>{{ __('Credit') }}</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-auto">
+                <label class="form-label small mb-1" for="j-min">{{ __('Amount from') }}</label>
+                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-min" name="min" value="{{ $f['min'] ?? '' }}" style="max-width:9rem">
+            </div>
+            <div class="col-6 col-md-auto">
+                <label class="form-label small mb-1" for="j-max">{{ __('Amount to') }}</label>
+                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-max" name="max" value="{{ $f['max'] ?? '' }}" style="max-width:9rem">
             </div>
             <div class="col-12 col-md">
                 <label class="form-label small mb-1" for="j-q">{{ __('Search') }}</label>

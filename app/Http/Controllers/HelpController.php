@@ -15,7 +15,7 @@ class HelpController extends Controller
         'Exchange one currency for another' => ['Press "Exchange".', 'Choose the account the money leaves and the account it arrives in.', 'Write the amount given. Leave the amount received empty to use the usual rate, or write it as it was. The profit or loss is counted by the system.'],
         'See what a customer has with you' => ['Open his category under Accounts and press "Statement" on his row.', 'Choose the currency and the dates.', 'Print it, save it as PDF, or make a private link he can open himself.'],
         'Add a new kind of account' => ['Open Configuration, Account Categories.', 'Add the category, for example "Partners".', 'Its page appears under Accounts by itself.'],
-        'Close the day' => ['Open Currency Position to see the money in every currency.', 'Count the cash and write it under Daily Cash Count, or hand your box over under Cash Boxes & Handover.', 'Read the evening summary, or have it sent to you on WhatsApp under Alerts & Summary.'],
+        'Close the day' => ['Open Currency Position to see the money in every currency.', 'Count the cash and write it under Daily Cash Count; move it to the main box with a Transfer.', 'Read the evening summary, or have it sent to you on WhatsApp under Alerts & Summary.'],
         'Keep a copy of your books' => ['Open Administration, Backup & Restore.', 'Press "Back up now" and download the file.', 'The system also saves a copy every night by itself.'],
     ];
 

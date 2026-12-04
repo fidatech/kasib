@@ -214,42 +214,21 @@ class InsightTest extends TestCase
         $this->assertSame([$lines[0]], \Illuminate\Support\Facades\DB::table('cleared_lines')->pluck('journal_line_id')->map(fn ($id) => (int) $id)->all());
     }
 
-    public function test_a_cashier_counts_his_box_and_hands_it_over(): void
+    public function test_a_cash_box_is_given_to_a_cashier_and_comes_first_in_his_forms(): void
     {
         $this->business();
         $ali = $this->userWith(['transactions.view', 'transactions.manage']);
-        $owner = $this->owner();
-        $this->openingCash('AFN', '10000');
-        $main = Accounts::cashBox();
+        $this->owner();
         $box = Party::create(['account_group_id' => AccountGroup::byKey('cash')->id, 'name' => 'Box of Ali'])->fresh();
-        $afn = Currency::where('code', 'AFN')->firstOrFail();
+        Accounts::party($box, Currency::where('code', 'AFN')->firstOrFail());
 
-        $this->put('/handovers/boxes', ['holder' => [$box->id => $ali->id]])->assertSessionHasNoErrors();
+        $this->get('/accounts/cash/'.$box->id.'/edit')->assertOk()->assertSee('Cashier');
+        $this->put('/accounts/cash/'.$box->id, ['name' => 'Box of Ali', 'user_id' => $ali->id, 'is_active' => 1])->assertSessionHasNoErrors();
         $this->assertSame($ali->id, (int) $box->fresh()->user_id);
-        $boxAccount = Accounts::party($box, $afn);
-        Vouchers::transfer($this->cash(), $boxAccount, today_iso(), '3000');
 
         $this->actingAs($ali);
-        $this->get('/handovers')->assertOk()->assertSee('Box of Ali');
-        // his own box comes first in his forms
         $this->assertSame($box->id, (int) Accounts::money(Branch::main())->first()->party_id);
-        // not the box of somebody else
-        $this->post('/handovers', ['from' => $main->id, 'to' => $box->id, 'counted' => [$this->cash()->id => '100']]);
-        $this->assertSame(0, \App\Models\Handover::count());
-
-        $this->post('/handovers', ['from' => $box->id, 'to' => $main->id, 'counted' => [$boxAccount->id => '2900'], 'note' => 'End of shift'])->assertSessionHasNoErrors()->assertRedirect('/handovers');
-        $handover = \App\Models\Handover::firstOrFail();
-        $this->assertSame('-100.00', $handover->lines[0]['difference']);
-        $this->assertSame('100.00', \App\Support\Num::money($boxAccount->fresh()->total->balance));
-        $this->assertSame(1, Alert::where('kind', 'cash')->count());
-
-        // the one who hands over does not accept his own handover
-        $this->post('/handovers/'.$handover->id.'/accept');
-        $this->assertNull($handover->fresh()->accepted_at);
-        $this->actingAs($owner);
-        $this->post('/handovers/'.$handover->id.'/accept')->assertSessionHas('success');
-        $this->assertSame($owner->id, (int) $handover->fresh()->accepted_by);
-        $this->get('/handovers')->assertOk()->assertSee('End of shift');
+        $this->get('/handovers')->assertNotFound();
     }
 
     public function test_a_rate_alert_speaks_once_and_the_history_of_rates_is_kept(): void

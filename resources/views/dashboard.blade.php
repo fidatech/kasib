@@ -30,10 +30,10 @@
         </div>
         @if ($insight)
             <div class="col-12 col-sm-6 col-xl-3">
-                <a class="kpi kpi-green" href="{{ route('reports.balances') }}"><span class="kpi-icon"><x-icon name="hand-holding-dollar" /></span><div class="min-w-0"><div class="kpi-label">{{ __('They owe us') }}</div><div class="kpi-value text-nowrap amt-in" dir="ltr">{{ money($insight['parties']['owe_total']) }}</div><div class="kpi-note">{{ __(':count accounts', ['count' => $insight['parties']['owe_count']]) }} · {{ $base }}</div></div></a>
+                <a class="kpi kpi-green" href="{{ route('reports.debtors') }}"><span class="kpi-icon"><x-icon name="hand-holding-dollar" /></span><div class="min-w-0"><div class="kpi-label">{{ __('They owe us') }}</div><div class="kpi-value text-nowrap amt-in" dir="ltr">{{ money($insight['parties']['owe_total']) }}</div><div class="kpi-note">{{ __(':count accounts', ['count' => $insight['parties']['owe_count']]) }} · {{ $base }}</div></div></a>
             </div>
             <div class="col-12 col-sm-6 col-xl-3">
-                <a class="kpi kpi-red" href="{{ route('reports.balances') }}"><span class="kpi-icon"><x-icon name="scale-unbalanced" /></span><div class="min-w-0"><div class="kpi-label">{{ __('We owe them') }}</div><div class="kpi-value text-nowrap amt-out" dir="ltr">{{ money($insight['parties']['owed_total']) }}</div><div class="kpi-note">{{ __(':count accounts', ['count' => $insight['parties']['owed_count']]) }} · {{ $base }}</div></div></a>
+                <a class="kpi kpi-red" href="{{ route('reports.creditors') }}"><span class="kpi-icon"><x-icon name="scale-unbalanced" /></span><div class="min-w-0"><div class="kpi-label">{{ __('We owe them') }}</div><div class="kpi-value text-nowrap amt-out" dir="ltr">{{ money($insight['parties']['owed_total']) }}</div><div class="kpi-note">{{ __(':count accounts', ['count' => $insight['parties']['owed_count']]) }} · {{ $base }}</div></div></a>
             </div>
             <div class="col-12 col-sm-6 col-xl-3">
                 <a class="kpi kpi-violet" href="{{ route('reports.profit') }}"><span class="kpi-icon"><x-icon name="chart-line" /></span><div class="min-w-0"><div class="kpi-label">{{ __('Profit this month') }}</div><div class="kpi-value text-nowrap {{ \App\Support\Num::isNegative($insight['month']['profit']) ? 'amt-out' : 'amt-in' }}" dir="ltr">{{ money($insight['month']['profit']) }}</div><div class="kpi-note">{!! $trend($insight['changes']['profit']) !!} {{ __('against last month') }}</div></div></a>

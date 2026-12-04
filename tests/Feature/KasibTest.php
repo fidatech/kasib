@@ -148,6 +148,47 @@ class KasibTest extends TestCase
         $this->assertNotNull(Party::find($ahmad->id));
     }
 
+    public function test_creditors_debtors_and_separate_customer_and_supplier_balances(): void
+    {
+        $this->business();
+        $this->owner();
+        $cash = $this->cash();
+        $ahmad = $this->party('customers', 'Ahmad Depositor');
+        $karim = $this->party('customers', 'Karim Borrower');
+        $zia = $this->party('suppliers', 'Zia Supplier');
+        $this->post('/money-in', ['date' => today_iso(), 'party_id' => $ahmad->id, 'account_id' => $cash->id, 'amount' => '9000'])->assertSessionHasNoErrors();
+        $this->post('/money-in', ['date' => today_iso(), 'party_id' => $zia->id, 'account_id' => $cash->id, 'amount' => '1000'])->assertSessionHasNoErrors();
+        $this->post('/money-out', ['date' => today_iso(), 'party_id' => $karim->id, 'account_id' => $cash->id, 'amount' => '4000'])->assertSessionHasNoErrors();
+
+        // creditors: who has money with us, largest first; no debtor among them
+        $this->get('/reports/creditors')->assertOk()->assertSeeInOrder(['Ahmad Depositor', '9,000.00', 'Zia Supplier', '1,000.00', 'Total', '10,000.00'])->assertDontSee('Karim Borrower');
+        $this->get('/reports/debtors')->assertOk()->assertSee('Karim Borrower')->assertSee('4,000.00')->assertSee('amt-out', false)->assertDontSee('Ahmad Depositor');
+        // customers and suppliers apart
+        $this->get('/reports/balances?group=customers')->assertOk()->assertSee('Customer Balances')->assertSee('Ahmad Depositor')->assertSee('Karim Borrower')->assertDontSee('Zia Supplier');
+        $this->get('/reports/balances?group=suppliers')->assertOk()->assertSee('Supplier Balances')->assertSee('Zia Supplier')->assertDontSee('Ahmad Depositor');
+    }
+
+    public function test_the_roznamcha_shows_today_by_default_and_its_balances_follow_the_filters(): void
+    {
+        $this->business();
+        $this->owner();
+        $cash = $this->cash();
+        $ahmad = $this->party('customers', 'Ahmad');
+        $zia = $this->party('suppliers', 'Zia');
+        $this->post('/money-in', ['date' => now()->subDay()->toDateString(), 'party_id' => $ahmad->id, 'account_id' => $cash->id, 'amount' => '5000', 'description' => 'Yesterday paper'])->assertSessionHasNoErrors();
+        $this->post('/money-in', ['date' => today_iso(), 'party_id' => $zia->id, 'account_id' => $cash->id, 'amount' => '2000', 'description' => 'Today paper'])->assertSessionHasNoErrors();
+
+        $this->assertContains('Roznamcha', array_column(\App\Support\Menu::for(auth()->user()), 'label'));
+        // today only; cash was 5,000 yesterday and is 7,000 today
+        $this->get('/journal')->assertOk()->assertSee('Today paper')->assertDontSee('Yesterday paper')
+            ->assertSeeInOrder(["Yesterday's balance", "Today's balance", 'AFN', '5,000.00', '7,000.00', '+2,000.00']);
+        // customers only: Ahmad holds 5,000 with us since yesterday, and nothing moved today
+        $customers = \App\Models\AccountGroup::byKey('customers')->id;
+        $this->get('/journal?group='.$customers)->assertOk()->assertDontSee('Today paper')->assertSeeInOrder(['Customers', 'AFN', 'circle-arrow-up', '5,000.00', 'circle-arrow-up', '5,000.00']);
+        // all days, credit side, amounts from 3,000: only the 5,000 of Ahmad
+        $this->get('/journal?from=2020-01-01&side=credit&min=3000')->assertOk()->assertSee('Yesterday paper')->assertDontSee('Today paper');
+    }
+
     public function test_money_in_and_money_out_move_cash_and_what_is_owed(): void
     {
         $this->business();

@@ -25,6 +25,7 @@
 
 return [
     ['label' => 'Dashboard', 'icon' => 'gauge-high', 'route' => 'dashboard'],
+    ['label' => 'Roznamcha', 'icon' => 'book', 'route' => 'journal.index', 'active' => 'journal.*', 'can' => 'journal.view'],
     ['label' => 'Assistant', 'icon' => 'comments', 'route' => 'assistant.index', 'active' => 'assistant.*', 'can' => 'reports.view', 'pro' => true],
 
     ['heading' => 'Accounts'],
@@ -44,7 +45,6 @@ return [
         ['label' => 'Recurring Expenses', 'route' => 'recurring-expenses.index', 'active' => 'recurring-expenses.*', 'can' => 'expenses.view'],
         ['label' => 'Expense Budgets', 'route' => 'budgets.index', 'active' => 'budgets.*', 'can' => 'expenses.view'],
         ['label' => 'Daily Cash Count', 'route' => 'cash-counts.index', 'active' => 'cash-counts.*', 'can' => 'transactions.view', 'advanced' => true],
-        ['label' => 'Cash Boxes & Handover', 'route' => 'handovers.index', 'active' => 'handovers.*', 'can' => 'transactions.view'],
     ]],
     ['label' => 'Sales & Purchases', 'icon' => 'file-invoice-dollar', 'pro' => true, 'children' => [
         ['label' => 'Sales', 'route' => 'trade.index', 'params' => ['kind' => 'sales'], 'can' => 'transactions.view'],
@@ -79,7 +79,6 @@ return [
 
     ['heading' => 'Reports'],
     ['label' => 'Financial Reports', 'icon' => 'chart-column', 'children' => [
-        ['label' => 'Roznamcha', 'route' => 'journal.index', 'active' => 'journal.*', 'can' => 'journal.view'],
         ['label' => 'Trial Balance', 'route' => 'reports.trial', 'can' => 'reports.view', 'advanced' => true],
         ['label' => 'Profit & Loss', 'route' => 'reports.profit', 'can' => 'reports.view', 'advanced' => true],
         ['label' => 'Balance Sheet', 'route' => 'reports.balance', 'can' => 'reports.view', 'advanced' => true],
@@ -90,7 +89,10 @@ return [
         ['label' => 'All Reports', 'route' => 'reports.index', 'can' => 'reports.view'],
     ]],
     ['label' => 'Customers & Follow-up', 'icon' => 'user-group', 'children' => [
-        ['label' => 'Customer & Supplier Balances', 'route' => 'reports.balances', 'can' => 'reports.view'],
+        ['label' => 'Customer Balances', 'route' => 'reports.balances', 'params' => ['group' => 'customers'], 'can' => 'reports.view'],
+        ['label' => 'Supplier Balances', 'route' => 'reports.balances', 'params' => ['group' => 'suppliers'], 'can' => 'reports.view'],
+        ['label' => 'Creditors', 'route' => 'reports.creditors', 'can' => 'reports.view'],
+        ['label' => 'Debtors', 'route' => 'reports.debtors', 'can' => 'reports.view'],
         ['label' => 'Due Payments', 'route' => 'reports.due', 'can' => 'reports.view'],
         ['label' => 'Reminders', 'route' => 'reminders.index', 'can' => 'accounts.view'],
         ['label' => 'Balance Confirmations', 'route' => 'confirmations.index', 'can' => 'accounts.view'],

@@ -60,7 +60,22 @@
                         @else
                             <tr class="{{ empty($row['total']) ? '' : 'fw-semibold' }}">
                                 @foreach ($row['cells'] as $i => $cell)
-                                    <td class="{{ ($columns[$i][1] ?? '') === 'end' ? 'text-end text-nowrap' : '' }}">@if (is_array($cell))<a href="{{ $cell['url'] }}">{{ $cell['text'] }}</a>@else{{ $cell }}@endif</td>
+                                    <td class="{{ ($columns[$i][1] ?? '') === 'end' ? 'text-end text-nowrap' : '' }} {{ is_array($cell) && isset($cell['tone']) ? 'amt-'.$cell['tone'] : '' }}">
+                                        @if (! is_array($cell))
+                                            {{ $cell }}
+                                        @else
+                                            @if (($cell['tone'] ?? '') === 'in')
+                                                <x-icon name="circle-arrow-up" class="bal-arrow" />
+                                            @elseif (($cell['tone'] ?? '') === 'out')
+                                                <x-icon name="circle-arrow-down" class="bal-arrow" />
+                                            @endif
+                                            @if (! empty($cell['url']))
+                                                <a href="{{ $cell['url'] }}">{{ $cell['text'] }}</a>
+                                            @else
+                                                <span dir="ltr">{{ $cell['text'] }}</span>
+                                            @endif
+                                        @endif
+                                    </td>
                                 @endforeach
                             </tr>
                         @endisset

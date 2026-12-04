@@ -29,7 +29,9 @@ class ReportController extends Controller
         'reports.trial' => ['Trial Balance', 'scale-balanced', 'Every account with a balance, debit and credit.'],
         'reports.profit' => ['Profit & Loss', 'chart-line', 'Income and expenses between two dates, and the profit.'],
         'reports.balance' => ['Balance Sheet', 'landmark', 'What the business has, what it owes and its capital on a date.'],
-        'reports.balances' => ['Customer & Supplier Balances', 'users', 'What every party has with the business, per currency.'],
+        'reports.creditors' => ['Creditors', 'hand-holding-dollar', 'Everyone who has money with the business, largest first, per currency.'],
+        'reports.debtors' => ['Debtors', 'scale-unbalanced', 'Everyone the business has money on, largest first, per currency.'],
+        'reports.balances' => ['Customer Balances', 'users', 'What every customer has with the business, per currency; supplier balances from the Category filter.'],
         'reports.due' => ['Due Payments', 'calendar-days', 'Money received with a payback date that has come or is near.'],
         'reports.forecast' => ['Cash Forecast', 'chart-line', 'The money expected in every currency after the paybacks and the recurring expenses ahead.'],
         'reports.depositors' => ['Depositor Insights', 'users', 'Who leaves the most money with the business, how it moved, and who has gone quiet.'],
@@ -314,35 +316,92 @@ class ReportController extends Controller
     }
 
     /** What every customer, supplier and other party has with the business, per currency. */
+    /** Balances of customers, of suppliers, or of any other category of people: credit green, debit red. */
     public function balances(Request $request): View
     {
         Gate::authorize('reports.view');
-        $groupId = (int) $request->query('group');
         $groups = AccountGroup::active()->where('type', AccountGroup::PARTY)->orderBy('sort')->get();
+        $asked = (string) $request->query('group');
+        $group = $groups->first(fn (AccountGroup $g) => $asked !== '' && ($g->key === $asked || (string) $g->id === $asked));
+        [$rows, $sums] = $this->partyBalances($group ? collect([$group]) : $groups, null);
+        foreach ($sums as $code => [$credit, $debit]) {
+            $rows[] = ['total' => true, 'cells' => [__('Total'), '', '', $code, ['text' => money($credit), 'tone' => 'in'], ['text' => money($debit), 'tone' => 'out']]];
+        }
+        $title = match ($group?->key) {
+            'customers' => 'Customer Balances',
+            'suppliers' => 'Supplier Balances',
+            null => 'Balances of All Accounts',
+            default => $group->label(),
+        };
 
-        $rows = [];
+        return $this->sheet($title, 'users', [['Account'], ['Category'], ['Phone'], ['Currency'], ['Credit', 'end'], ['Debit', 'end']], $rows, null, null,
+            [['name' => 'group', 'label' => 'Category', 'options' => $groups->mapWithKeys(fn (AccountGroup $g) => [$g->key => $g->label()])->all()], ...$this->branchFilter()]);
+    }
+
+    /** Creditors: everyone who has money with the business, largest first. */
+    public function creditors(Request $request): View
+    {
+        return $this->oneSide('credit', 'Creditors', 'hand-holding-dollar');
+    }
+
+    /** Debtors: everyone the business has money on, largest first. */
+    public function debtors(Request $request): View
+    {
+        return $this->oneSide('debit', 'Debtors', 'scale-unbalanced');
+    }
+
+    private function oneSide(string $side, string $title, string $icon): View
+    {
+        Gate::authorize('reports.view');
+        $groups = AccountGroup::active()->where('type', AccountGroup::PARTY)->orderBy('sort')->get();
+        $groupId = (int) request()->query('group');
+        [$rows, $sums] = $this->partyBalances($groupId ? $groups->where('id', $groupId) : $groups, $side);
+        foreach ($sums as $code => [$credit, $debit]) {
+            $rows[] = ['total' => true, 'cells' => [__('Total'), '', '', $code, ['text' => money($side === 'credit' ? $credit : $debit), 'tone' => $side === 'credit' ? 'in' : 'out']]];
+        }
+
+        return $this->sheet($title, $icon, [['Account'], ['Category'], ['Phone'], ['Currency'], [$side === 'credit' ? 'Credit' : 'Debit', 'end']], $rows, null, null,
+            [['name' => 'group', 'label' => 'Category', 'options' => $groups->mapWithKeys(fn (AccountGroup $g) => [$g->id => $g->label()])->all()], ...$this->branchFilter()]);
+    }
+
+    /**
+     * One row per account and currency with a balance, and the sums per currency [credit, debit].
+     * $side 'credit' or 'debit' keeps that side only, ordered by currency and then the largest first.
+     */
+    private function partyBalances($groups, ?string $side): array
+    {
         $parties = Party::with(['group', 'accounts.total', 'accounts.currency'])
-            ->whereIn('account_group_id', $groupId ? [$groupId] : $groups->pluck('id'))->orderBy('account_group_id')->orderBy('name')->limit(5000)->get();
-        $sums = [];
+            ->whereIn('account_group_id', $groups->pluck('id'))->orderBy('account_group_id')->orderBy('name')->limit(5000)->get();
+        $list = [];
         foreach ($parties as $party) {
             foreach (Vouchers::balances($party) as $balance) {
-                $owed = Num::isPositive($balance['amount']);
-                $code = $balance['currency']->code;
-                $rows[] = ['cells' => [
-                    ['text' => $party->name, 'url' => route('accounts.statement', ['group' => $party->group->key, 'id' => $party->id, 'currency' => $balance['currency']->id])],
-                    $party->group->label(), (string) $party->phone, $code,
-                    $owed ? money($balance['amount']) : '', $owed ? '' : money(Num::abs($balance['amount'])),
-                ]];
-                $sums[$code] ??= ['0', '0'];
-                $sums[$code][$owed ? 0 : 1] = Num::add($sums[$code][$owed ? 0 : 1], Num::abs($balance['amount']));
+                $credit = Num::isPositive($balance['amount']);
+                if ($side && $side !== ($credit ? 'credit' : 'debit')) {
+                    continue;
+                }
+                $list[] = ['party' => $party, 'code' => $balance['currency']->code, 'currency' => $balance['currency'], 'credit' => $credit, 'amount' => Num::abs($balance['amount'])];
             }
         }
-        foreach ($sums as $code => [$weOwe, $theyOwe]) {
-            $rows[] = ['total' => true, 'cells' => [__('Total'), '', '', $code, money($weOwe), money($theyOwe)]];
+        if ($side) {
+            usort($list, fn ($a, $b) => [$a['currency']->is_base ? 0 : 1, $a['code'], -(float) $a['amount']] <=> [$b['currency']->is_base ? 0 : 1, $b['code'], -(float) $b['amount']]);
         }
 
-        return $this->sheet('Customer & Supplier Balances', 'users', [['Account'], ['Category'], ['Phone'], ['Currency'], ['We owe them', 'end'], ['They owe us', 'end']], $rows, null, null,
-            [['name' => 'group', 'label' => 'Category', 'options' => $groups->mapWithKeys(fn (AccountGroup $g) => [$g->id => $g->label()])->all()], ...$this->branchFilter()]);
+        $rows = [];
+        $sums = [];
+        foreach ($list as $item) {
+            $party = $item['party'];
+            $cells = [
+                ['text' => $party->name, 'url' => route('accounts.statement', ['group' => $party->group->key, 'id' => $party->id, 'currency' => $item['currency']->id])],
+                $party->group->label(), (string) $party->phone, $item['code'],
+            ];
+            $amount = ['text' => money($item['amount']), 'tone' => $item['credit'] ? 'in' : 'out'];
+            $cells = $side ? [...$cells, $amount] : [...$cells, $item['credit'] ? $amount : '', $item['credit'] ? '' : $amount];
+            $rows[] = ['cells' => $cells];
+            $sums[$item['code']] ??= ['0', '0'];
+            $sums[$item['code']][$item['credit'] ? 0 : 1] = Num::add($sums[$item['code']][$item['credit'] ? 0 : 1], $item['amount']);
+        }
+
+        return [$rows, $sums];
     }
 
     /** Money received with a payback date: what is overdue, and what falls due in the days ahead. */

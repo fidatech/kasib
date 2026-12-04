@@ -109,6 +109,13 @@ class PartyController extends CrudController
                 'help' => 'Tick the currencies this account uses. Leave a balance empty when the account starts with nothing.'];
         }
 
+        // a cash box can be given to one cashier: it comes first in his forms
+        if ($this->group()->key === 'cash' && auth()->user()?->can('users.manage')) {
+            $users = \App\Models\User::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all();
+            $fields[] = ['name' => 'user_id', 'label' => 'Cashier', 'type' => 'select', 'options' => ['' => __('Nobody (a shared box)')] + $users,
+                'rules' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($users))], 'help' => 'The box of a cashier comes first in his forms.'];
+        }
+
         $fields[] = ['name' => 'notes', 'label' => 'Notes', 'type' => 'textarea', 'col' => 12, 'rules' => ['nullable', 'string', 'max:2000']];
         $fields[] = ['name' => 'is_active', 'label' => 'In use', 'type' => 'checkbox', 'default' => true];
 

@@ -29,7 +29,10 @@ class JournalController extends Controller
             'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'q' => ['nullable', 'string', 'max:100'],
             'account' => ['nullable', 'integer'], 'type' => ['nullable', 'string', 'max:40'], 'currency' => ['nullable', 'integer'],
             'user' => ['nullable', 'integer'], 'cancelled' => ['nullable', 'boolean'],
+            'group' => ['nullable', 'integer'], 'side' => ['nullable', 'in:debit,credit'],
+            'min' => ['nullable', 'numeric', 'gte:0'], 'max' => ['nullable', 'numeric', 'gte:0'],
         ]);
+        $group = ($f['group'] ?? null) ? \App\Models\AccountGroup::find((int) $f['group']) : null;
         $from = $f['from'] ?? today_iso();
         $to = $f['to'] ?? today_iso();
         $branch = viewed_branch();
@@ -42,6 +45,11 @@ class JournalController extends Controller
             ->when(empty($f['cancelled']), fn ($q) => $q->where('is_void', false))
             ->when($f['account'] ?? null, fn ($q, $id) => $q->where('account_id', $id))
             ->when($f['currency'] ?? null, fn ($q, $id) => $q->where('currency_id', $id))
+            ->when($group, fn ($q) => $q->whereHas('account.party', fn ($p) => $p->where('account_group_id', $group->id)))
+            ->when(($f['side'] ?? null) === 'debit', fn ($q) => $q->where('debit', '>', 0))
+            ->when(($f['side'] ?? null) === 'credit', fn ($q) => $q->where('credit', '>', 0))
+            ->when(isset($f['min']) && $f['min'] !== null, fn ($q) => $q->whereRaw('(COALESCE(debit,0) + COALESCE(credit,0)) >= (? + 0)', [(float) $f['min']]))
+            ->when(isset($f['max']) && $f['max'] !== null, fn ($q) => $q->whereRaw('(COALESCE(debit,0) + COALESCE(credit,0)) <= (? + 0)', [(float) $f['max']]))
             ->when($f['type'] ?? null, fn ($q, $type) => $q->whereHas('entry', fn ($e) => $e->where('type', $type)))
             ->when($f['user'] ?? null, fn ($q, $id) => $q->whereHas('entry', fn ($e) => $e->where('created_by', $id)))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
@@ -62,7 +70,9 @@ class JournalController extends Controller
             'currencies' => Currency::orderByDesc('is_base')->orderBy('code')->get(),
             'users' => User::orderBy('name')->pluck('name', 'id'),
             'totals' => ['debit' => Num::money($totals->debit ?? 0), 'credit' => Num::money($totals->credit ?? 0)],
-            'balances' => $branch ? $this->balances($branch, $from, $to, $f['account'] ?? null) : [],
+            'balances' => $branch ? $this->balances($branch, $from, $to, $f['account'] ?? null, $group, $f['currency'] ?? null) : [],
+            'groups' => \App\Models\AccountGroup::active()->orderBy('sort')->get(),
+            'group' => $group,
             'oneDay' => $from === $to && $from === today_iso(),
             // one day on the screen: whether that day is open or closed and locked
             'day' => null,
@@ -74,10 +84,16 @@ class JournalController extends Controller
      * Balance before the first day on the screen, balance at the end of the last day, and the
      * difference: of the chosen account, or of cash and banks currency by currency.
      */
-    private function balances(Branch $branch, string $from, string $to, ?int $accountId): array
+    private function balances(Branch $branch, string $from, string $to, ?int $accountId, ?\App\Models\AccountGroup $group = null, ?int $currencyId = null): array
     {
-        $accounts = Account::with(['currency', 'category'])->where('branch_id', $branch->id)
-            ->when($accountId, fn ($q) => $q->where('id', $accountId), fn ($q) => $q->whereIn('account_category_id', \App\Models\AccountCategory::moneyIds()))->get();
+        $accounts = Account::with(['currency', 'category', 'party.group'])->where('branch_id', $branch->id)
+            ->when($currencyId, fn ($q) => $q->where('currency_id', $currencyId))
+            ->when($accountId, fn ($q) => $q->where('id', $accountId), fn ($q) => $group
+                ? $q->whereHas('party', fn ($p) => $p->where('account_group_id', $group->id))
+                : $q->whereIn('account_category_id', \App\Models\AccountCategory::moneyIds()))->get();
+        // customers, suppliers and the like are shown from their side: credit (money they hold with us) up, debit down
+        $party = $accountId ? ($accounts->first()?->party?->group && ! $accounts->first()->party->group->isMoney()) : ($group && ! $group->isMoney());
+        $side = fn (string $amount) => $party ? Num::neg($amount) : $amount;
         if ($accounts->isEmpty()) {
             return [];
         }
@@ -97,8 +113,8 @@ class JournalController extends Controller
 
         $rows = [];
         foreach ($accounts->pluck('currency')->unique('id')->sortByDesc('is_base') as $currency) {
-            $was = Num::money($before[$currency->id] ?? '0');
-            $is = Num::money($after[$currency->id] ?? '0');
+            $was = Num::money($side((string) ($before[$currency->id] ?? '0')));
+            $is = Num::money($side((string) ($after[$currency->id] ?? '0')));
             if (Num::isZero($was) && Num::isZero($is)) {
                 continue;
             }

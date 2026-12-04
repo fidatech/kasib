@@ -27,7 +27,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DealController;
 use App\Http\Controllers\DepreciationController;
 use App\Http\Controllers\ExchangeController;
-use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\InvoiceController as TradeInvoiceController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\TradeReportController;
@@ -332,10 +331,6 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         });
         Route::get('reconciliation', [ReconciliationController::class, 'index'])->name('reconciliation.index');
         Route::put('reconciliation', [ReconciliationController::class, 'update'])->name('reconciliation.update');
-        Route::get('handovers', [HandoverController::class, 'index'])->name('handovers.index');
-        Route::post('handovers', [HandoverController::class, 'store'])->name('handovers.store');
-        Route::put('handovers/boxes', [HandoverController::class, 'assign'])->name('handovers.assign');
-        Route::post('handovers/{id}/accept', [HandoverController::class, 'accept'])->name('handovers.accept')->whereNumber('id');
         Route::get('journal', [JournalController::class, 'index'])->name('journal.index');
         Route::get('journal/entries', [JournalEntryController::class, 'create'])->name('journal.create');
         Route::post('journal/entries', [JournalEntryController::class, 'store'])->name('journal.store');
@@ -370,6 +365,8 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         Route::get('reports/profit-and-loss', [ReportController::class, 'profit'])->name('reports.profit');
         Route::get('reports/balance-sheet', [ReportController::class, 'balance'])->name('reports.balance');
         Route::get('reports/balances', [ReportController::class, 'balances'])->name('reports.balances');
+        Route::get('reports/creditors', [ReportController::class, 'creditors'])->name('reports.creditors');
+        Route::get('reports/debtors', [ReportController::class, 'debtors'])->name('reports.debtors');
         Route::get('reports/due-payments', [ReportController::class, 'due'])->name('reports.due');
         Route::get('reports/unusual-activity', [ReportController::class, 'alerts'])->name('reports.alerts');
         Route::get('reports/cash-forecast', [ReportController::class, 'forecast'])->name('reports.forecast');
