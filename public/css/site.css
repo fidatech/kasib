@@ -278,3 +278,18 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-cta-box img.ks-portrait{width:280px;margin-top:34px}
 [dir=ltr] img.ks-portrait{transform:scaleX(-1)}
 @media (max-width:760px){.ks-arch{width:300px}.ks-cta-box img.ks-portrait{width:220px}}
+
+/* real photographs (cut out): the owner holding Kasib in the hero, the shopkeeper before and after */
+.ks-stage .ks-person.ks-photo{width:470px;inset-inline-end:auto;left:50%;margin-left:-250px;bottom:0;filter:drop-shadow(0 24px 34px rgba(0,0,0,.28))}
+.ks-stage .ks-chip-1{top:40px}
+.ks-stage .ks-chip-2{top:190px}
+.ks-vs img{width:270px}
+.ks-how-art .ks-arch img.ks-portrait{width:96%}
+[dir=ltr] img.ks-portrait.ks-noflip{transform:none}
+.ks-cta-box img.ks-portrait{width:300px;margin-top:30px}
+@media (max-width:760px){
+  .ks-stage .ks-person.ks-photo{width:330px;margin-left:-165px}
+  .ks-vs img{width:220px}
+  .ks-cta-box img.ks-portrait{width:240px}
+}
+.ks-vs-book img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
