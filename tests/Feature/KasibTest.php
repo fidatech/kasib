@@ -299,7 +299,7 @@ class KasibTest extends TestCase
         $this->assertContains('Accounting', $sections());
         $this->put('/settings', ['company_name' => 'Acme business', 'simple_mode' => 1])->assertSessionHasNoErrors()->assertRedirect('/settings');
         $this->assertNotContains('Accounting', $sections());
-        $this->assertContains('Receipts & Payments', $sections());
+        $this->assertContains('Finances', $sections());
 
         $this->put('/settings', ['company_name' => 'Acme business', 'simple_mode' => 0])->assertSessionHasNoErrors();
         $this->assertContains('Accounting', $sections());

@@ -32,13 +32,19 @@ return [
 
     // the row of buttons under the navbar (config/quickbar.php) opens the forms of the daily papers too
     ['heading' => 'Daily work'],
-    ['label' => 'Receipts & Payments', 'icon' => 'right-left', 'children' => [
+    ['label' => 'Finances', 'icon' => 'right-left', 'children' => [
         ['label' => 'Money In', 'route' => 'money-in.index', 'active' => 'money-in.*', 'can' => 'transactions.view'],
         ['label' => 'Money Out', 'route' => 'money-out.index', 'active' => 'money-out.*', 'can' => 'transactions.view'],
         ['label' => 'Transfers', 'route' => 'transfers.index', 'active' => 'transfers.*', 'can' => 'transactions.view'],
         ['label' => 'Exchanges', 'route' => 'exchanges.index', 'active' => 'exchanges.*', 'can' => 'transactions.view'],
         ['label' => 'Money Between Branches', 'route' => 'branch-transfers.index', 'active' => 'branch-transfers.*', 'can' => 'transactions.view', 'pro' => true],
         ['label' => 'Deals', 'route' => 'deals.index', 'active' => 'deals.*', 'can' => 'transactions.view'],
+        ['label' => 'Income', 'route' => 'income.index', 'active' => 'income.*', 'can' => 'transactions.view'],
+        ['label' => 'Expenses', 'route' => 'expenses.index', 'active' => 'expenses.*', 'can' => 'expenses.view'],
+        ['label' => 'Recurring Expenses', 'route' => 'recurring-expenses.index', 'active' => 'recurring-expenses.*', 'can' => 'expenses.view'],
+        ['label' => 'Expense Budgets', 'route' => 'budgets.index', 'active' => 'budgets.*', 'can' => 'expenses.view'],
+        ['label' => 'Daily Cash Count', 'route' => 'cash-counts.index', 'active' => 'cash-counts.*', 'can' => 'transactions.view', 'advanced' => true],
+        ['label' => 'Cash Boxes & Handover', 'route' => 'handovers.index', 'active' => 'handovers.*', 'can' => 'transactions.view'],
     ]],
     ['label' => 'Sales & Purchases', 'icon' => 'file-invoice-dollar', 'pro' => true, 'children' => [
         ['label' => 'Sales', 'route' => 'trade.index', 'params' => ['kind' => 'sales'], 'can' => 'transactions.view'],
@@ -55,24 +61,8 @@ return [
         ['label' => 'Stock Moves', 'route' => 'stock-moves.index', 'active' => 'stock-moves.*', 'can' => 'transactions.view'],
         ['label' => 'Stock on Hand', 'route' => 'trade.reports.stock', 'can' => 'reports.view'],
     ]],
-    ['label' => 'Income & Expenses', 'icon' => 'receipt', 'children' => [
-        ['label' => 'Income', 'route' => 'income.index', 'active' => 'income.*', 'can' => 'transactions.view'],
-        ['label' => 'Expenses', 'route' => 'expenses.index', 'active' => 'expenses.*', 'can' => 'expenses.view'],
-        ['label' => 'Recurring Expenses', 'route' => 'recurring-expenses.index', 'active' => 'recurring-expenses.*', 'can' => 'expenses.view'],
-        ['label' => 'Expense Budgets', 'route' => 'budgets.index', 'active' => 'budgets.*', 'can' => 'expenses.view'],
-        ['label' => 'Income & Expense Categories', 'route' => 'expense-categories.index', 'active' => 'expense-categories.*', 'can' => 'accounts.view'],
-    ]],
 
-    ['heading' => 'Cash and accounting'],
-    ['label' => 'Cash & Bank', 'icon' => 'vault', 'children' => [
-        ['label' => 'Currency Position', 'route' => 'treasury.index', 'can' => 'accounts.view'],
-        ['label' => 'Cash Boxes & Handover', 'route' => 'handovers.index', 'active' => 'handovers.*', 'can' => 'transactions.view'],
-        ['label' => 'Daily Cash Count', 'route' => 'cash-counts.index', 'active' => 'cash-counts.*', 'can' => 'transactions.view', 'advanced' => true],
-        ['label' => 'Bank Reconciliation', 'route' => 'reconciliation.index', 'can' => 'accounts.view', 'advanced' => true],
-        ['label' => 'Exchange Rates', 'route' => 'rates.index', 'can' => 'days.view'],
-        ['label' => 'Rate Alerts', 'route' => 'rate-alerts.index', 'active' => 'rate-alerts.*', 'can' => 'days.view'],
-        ['label' => 'Cash Forecast', 'route' => 'reports.forecast', 'can' => 'reports.view'],
-    ]],
+    ['heading' => 'Accounting'],
     ['label' => 'Accounting', 'icon' => 'landmark', 'advanced' => true, 'children' => [
         ['label' => 'Chart of Accounts', 'route' => 'chart.index', 'can' => 'accounts.view'],
         ['label' => 'Opening Balances', 'route' => 'opening.index', 'active' => 'opening.*', 'can' => 'accounts.view'],
@@ -94,6 +84,8 @@ return [
         ['label' => 'Profit & Loss', 'route' => 'reports.profit', 'can' => 'reports.view', 'advanced' => true],
         ['label' => 'Balance Sheet', 'route' => 'reports.balance', 'can' => 'reports.view', 'advanced' => true],
         ['label' => 'Zakat Report', 'route' => 'reports.zakat', 'can' => 'reports.view', 'advanced' => true],
+        ['label' => 'Currency Position', 'route' => 'treasury.index', 'can' => 'accounts.view'],
+        ['label' => 'Bank Reconciliation', 'route' => 'reconciliation.index', 'can' => 'accounts.view', 'advanced' => true],
         ['label' => 'Cancelled Papers', 'route' => 'journal.index', 'params' => ['cancelled' => 1], 'can' => 'journal.view'],
         ['label' => 'All Reports', 'route' => 'reports.index', 'can' => 'reports.view'],
     ]],
@@ -133,7 +125,11 @@ return [
         ['label' => 'First Setup', 'route' => 'setup.show', 'can' => 'settings.manage'],
         ['label' => 'System Settings', 'route' => 'settings.index', 'active' => 'settings.*', 'can' => 'settings.view'],
         ['label' => 'Account Categories', 'route' => 'account-categories.index', 'active' => 'account-categories.*', 'can' => 'accounts.view'],
+        ['label' => 'Categories', 'route' => 'expense-categories.index', 'active' => 'expense-categories.*', 'can' => 'accounts.view'],
         ['label' => 'Currencies', 'route' => 'currencies.index', 'active' => 'currencies.*', 'can' => 'currencies.view'],
+        ['label' => 'Exchange Rates', 'route' => 'rates.index', 'can' => 'days.view'],
+        ['label' => 'Rate Alerts', 'route' => 'rate-alerts.index', 'active' => 'rate-alerts.*', 'can' => 'days.view'],
+        ['label' => 'Cash Forecast', 'route' => 'reports.forecast', 'can' => 'reports.view'],
         ['label' => 'WhatsApp Messages', 'route' => 'whatsapp.index', 'active' => 'whatsapp.*', 'can' => 'settings.view'],
         ['label' => 'Alerts & Summary', 'route' => 'owner.index', 'active' => 'owner.*', 'can' => 'settings.view'],
     ]],
