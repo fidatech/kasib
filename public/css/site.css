@@ -270,11 +270,11 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-header.scrolled{background:rgba(246,239,226,.97);box-shadow:0 8px 24px rgba(20,38,31,.1)}
 .ks-site main [id]{scroll-margin-top:90px}
 
-/* the illustrated portrait (in place of the cartoon developer); it looks toward the text in both directions */
+/* the illustrated founder (drawn after the owner's face); he points and looks toward the text in both directions */
 .ks-how-art::before{display:none}
 .ks-arch{position:relative;width:380px;max-width:100%;aspect-ratio:380/460;margin:0 auto;border-radius:190px 190px 34px 34px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#ffd36b 0,#f2a516 45%,#c97f00 100%);box-shadow:0 0 0 10px rgba(255,255,255,.08),0 40px 70px rgba(0,0,0,.3)}
 .ks-arch::after{content:"";position:absolute;inset:14px;border-radius:176px 176px 24px 24px;border:2px dashed rgba(20,38,31,.25);pointer-events:none}
-.ks-how-art .ks-arch img.ks-portrait{position:absolute;bottom:0;inset-inline-start:2%;width:100%;max-width:none;filter:none}
-.ks-cta-box img.ks-portrait{width:320px;margin-top:30px;margin-inline-end:-56px}
+.ks-how-art .ks-arch img.ks-portrait{position:absolute;bottom:0;left:0;width:100%;max-width:none;filter:none}
+.ks-cta-box img.ks-portrait{width:280px;margin-top:34px}
 [dir=ltr] img.ks-portrait{transform:scaleX(-1)}
-@media (max-width:760px){.ks-arch{width:300px}.ks-cta-box img.ks-portrait{width:250px;margin-inline-end:-26px}}
+@media (max-width:760px){.ks-arch{width:300px}.ks-cta-box img.ks-portrait{width:220px}}
