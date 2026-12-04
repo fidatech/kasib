@@ -1380,6 +1380,7 @@
             var cells = Array.prototype.filter.call(form.children, function (el) { return el.querySelector('input:not([type="hidden"]), select'); });
             var submit = Array.prototype.filter.call(form.children, function (el) { return !el.querySelector('input:not([type="hidden"]), select') && el.querySelector('button, .btn'); })[0];
             var chips = [];
+            var keep = parseInt(form.getAttribute('data-filter-keep') || '4', 10);   // how many filters stay on the first line
             cells.forEach(function (cell, index) {
                 var fields = $$('select, input:not([type="hidden"])', cell).filter(function (f) { return f.name; });
                 var label = (cell.querySelector('label') || {}).textContent || '';
@@ -1401,9 +1402,20 @@
                     active = true;
                     chips.push({ field: field, first: first, label: (label || field.getAttribute('aria-label') || field.getAttribute('placeholder') || '').replace(/[*:…]/g, '').trim(), value: shown });
                 });
-                if (index >= 4 && !active) cell.classList.add('filter-extra');
+                // after the first four the filters go on lines of their own, under the buttons; those not in use fold away
+                if (index >= keep) cell.classList.add('filter-later');
+                if (index >= keep && !active) cell.classList.add('filter-extra');
             });
             var hidden = $$('.filter-extra', form).length;
+            var later = $$('.filter-later', form).length;
+            var lineBreak = null;
+            if (later) {
+                lineBreak = document.createElement('div');
+                lineBreak.className = 'filter-break';
+                lineBreak.setAttribute('aria-hidden', 'true');
+                if (later === hidden) lineBreak.style.display = 'none';
+                form.appendChild(lineBreak);
+            }
             if (hidden) {
                 var more = document.createElement('div');
                 more.className = 'col-auto';
@@ -1414,6 +1426,7 @@
                 button.lastChild.textContent = hidden;
                 button.addEventListener('click', function () {
                     var open = form.classList.toggle('is-open');
+                    if (lineBreak && later === hidden) lineBreak.style.display = open ? '' : 'none';
                     button.firstChild.textContent = open ? (T.fewerFilters || 'Fewer filters') : (T.moreFilters || 'More filters');
                     button.lastChild.style.display = open ? 'none' : '';
                 });

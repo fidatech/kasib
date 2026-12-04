@@ -43,10 +43,20 @@
 
 <div class="card">
     <div class="card-body">
-        <form method="GET" class="filter-bar row g-2 align-items-end mb-3 no-print">
-            @include('partials.branch-filter')
-            @include('partials.date-filter')
-            <div class="col-12 col-md-3">
+        <form method="GET" class="filter-bar row g-2 align-items-end mb-3 no-print" data-filter-keep="3">
+            <div class="col-12 col-xl">
+                <label class="form-label small mb-1" for="j-q">{{ __('Search') }}</label>
+                <input type="search" class="form-control" id="j-q" name="q" value="{{ $term }}" placeholder="{{ __('Number, details, account, amount or user') }}">
+            </div>
+            <div class="col-6 col-md-auto filter-date">
+                <label class="form-label small mb-1">{{ __('From') }}</label>
+                <x-date name="from" :value="$from" />
+            </div>
+            <div class="col-6 col-md-auto filter-date">
+                <label class="form-label small mb-1">{{ __('To') }}</label>
+                <x-date name="to" :value="$to" />
+            </div>
+            <div class="col-12 col-md-8 col-lg-6 col-xl-4">
                 <label class="form-label small mb-1" for="j-account">{{ __('Account') }}</label>
                 <select class="form-select" id="j-account" name="account" data-search>
                     <option value="">{{ __('All') }}</option>
@@ -55,7 +65,17 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            @if (! empty($branches))
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                    <label class="form-label small mb-1" for="j-branch">{{ __('Branch') }}</label>
+                    <select class="form-select" id="j-branch" name="branch">
+                        @foreach ($branches as $id => $name)
+                            <option value="{{ $id }}" @selected((int) ($branch?->id) === (int) $id)>{{ $name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-group">{{ __('Category') }}</label>
                 <select class="form-select" id="j-group" name="group">
                     <option value="">{{ __('All') }}</option>
@@ -64,7 +84,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-type">{{ __('Transaction type') }}</label>
                 <select class="form-select" id="j-type" name="type">
                     <option value="">{{ __('All') }}</option>
@@ -73,7 +93,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-auto">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-currency">{{ __('Currency') }}</label>
                 <select class="form-select" id="j-currency" name="currency">
                     <option value="">{{ __('All') }}</option>
@@ -82,7 +102,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-user">{{ __('User') }}</label>
                 <select class="form-select" id="j-user" name="user">
                     <option value="">{{ __('All') }}</option>
@@ -91,7 +111,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-md-auto">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-side">{{ __('Side') }}</label>
                 <select class="form-select" id="j-side" name="side">
                     <option value="">{{ __('Both') }}</option>
@@ -99,23 +119,18 @@
                     <option value="credit" @selected(($f['side'] ?? '') === 'credit')>{{ __('Credit') }}</option>
                 </select>
             </div>
-            <div class="col-6 col-md-auto">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-min">{{ __('Amount from') }}</label>
-                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-min" name="min" value="{{ $f['min'] ?? '' }}" style="max-width:9rem">
+                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-min" name="min" value="{{ $f['min'] ?? '' }}">
             </div>
-            <div class="col-6 col-md-auto">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <label class="form-label small mb-1" for="j-max">{{ __('Amount to') }}</label>
-                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-max" name="max" value="{{ $f['max'] ?? '' }}" style="max-width:9rem">
+                <input type="text" inputmode="decimal" dir="ltr" class="form-control" id="j-max" name="max" value="{{ $f['max'] ?? '' }}">
             </div>
-            <div class="col-12 col-md">
-                <label class="form-label small mb-1" for="j-q">{{ __('Search') }}</label>
-                <input type="search" class="form-control" id="j-q" name="q" value="{{ $term }}" placeholder="{{ __('Number, details, account, amount or user') }}">
+            <div class="col-6 col-md-4 col-lg-3 col-xl-2 filter-check">
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="j-cancelled" name="cancelled" value="1" @checked(! empty($f['cancelled']))><label class="form-check-label" for="j-cancelled">{{ __('Show cancelled') }}</label></div>
             </div>
-            <div class="col-auto">
-                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="j-cancelled" name="cancelled" value="1" @checked(! empty($f['cancelled']))><label class="form-check-label small" for="j-cancelled">{{ __('Show cancelled') }}</label></div>
-            </div>
-            <div class="col-auto"><button class="btn btn-primary" type="submit">{{ __('Show') }}</button></div>
-            <div class="col-auto"><a class="btn btn-light-secondary" href="{{ route('journal.index') }}">{{ __('Clear') }}</a></div>
+            <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit">{{ __('Show') }}</button><a class="btn btn-light-secondary" href="{{ route('journal.index') }}">{{ __('Clear') }}</a></div>
         </form>
 
         <table class="table table-hover w-100 keep-table">
