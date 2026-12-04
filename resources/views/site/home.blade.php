@@ -62,8 +62,7 @@
         <div class="ks-stage" aria-label="{{ __('Example') }}">
             <div class="ks-blob ks-girih-light"></div>
             <div class="ks-ring"></div>
-            <img class="ks-person" src="{{ $img('shopkeeper-happy.webp') }}" alt="" width="600" height="915" fetchpriority="high">
-            <div class="ks-phone ks-float"><img src="{{ $img('customers.webp') }}" alt="{{ __('Customers') }}" width="520" height="1127"></div>
+            <img class="ks-person ks-photo" src="{{ $img('owner-phone.webp') }}" alt="{{ __('Debtors') }}" width="820" height="1041" fetchpriority="high">
             <div class="ks-chip ks-chip-1 ks-float2"><i class="ks-bg-red ks-red"><x-icon name="arrow-down" /></i><div><small>{{ __('Total debtors') }}</small><strong class="ks-num ks-red">283,600 AFN</strong></div></div>
             <div class="ks-chip ks-chip-2 ks-float3"><i class="ks-bg-green ks-green"><x-icon name="arrow-up" /></i><div><small>{{ __("Today's balance") }}</small><strong class="ks-num ks-green">+1,167,100 AFN</strong></div></div>
             <div class="ks-chip-wa ks-float2"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#25d366"/><path d="M7 12.5l3 3 7-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>{{ __('Receipt sent on WhatsApp') }}</div>
@@ -96,7 +95,7 @@
                     <li><s>{{ __('One page torn — the account is gone') }}</s></li>
                     <li><s>{{ __('Month end: profit or loss? Nobody knows') }}</s></li>
                 </ul>
-                <img src="{{ $img('shopkeeper-worried.webp') }}" alt="" width="440" height="670" loading="lazy">
+                <img src="{{ $img('shopkeeper-ledger.webp') }}" alt="" width="560" height="736" loading="lazy">
             </div>
             <div class="ks-vs ks-vs-kasib ks-girih-light">
                 <h3>{{ __('With :name', ['name' => $name]) }}</h3>
@@ -106,7 +105,7 @@
                     <li>{{ __('Your own database, copied every night') }}</li>
                     <li>{{ __('Profit and loss — a ready report') }}</li>
                 </ul>
-                <img src="{{ $img('shopkeeper-thumb.webp') }}" alt="" width="440" height="672" loading="lazy">
+                <img src="{{ $img('shopkeeper-phone.webp') }}" alt="" width="560" height="745" loading="lazy">
             </div>
         </div>
     </div>
@@ -159,7 +158,7 @@
             </ol>
             <a class="ks-btn ks-btn-gold ks-btn-lg" href="{{ route('site.register') }}">{{ ($trial ?? null) ? __('Open your system') : __('Register your business') }}</a>
         </div>
-        <div class="ks-how-art"><div class="ks-arch"><img class="ks-portrait" src="{{ $img('founder-point.webp') }}" alt="" width="760" height="904" loading="lazy"></div></div>
+        <div class="ks-how-art"><div class="ks-arch"><img class="ks-portrait" src="{{ $img('owner-palm.webp') }}" alt="" width="640" height="827" loading="lazy"></div></div>
     </div>
 </section>
 
@@ -232,7 +231,7 @@
                 @if ($trial ?? null)<p>{{ __('Free for :days days. Your system opens at once; nothing is paid now.', ['days' => $trial]) }}</p>@endif
                 <a class="ks-btn ks-btn-gold ks-btn-lg" href="{{ route('site.register') }}">{{ $start }}</a>
             </div>
-            <img class="ks-portrait" src="{{ $img('founder-wave.webp') }}" alt="" width="640" height="971" loading="lazy">
+            <img class="ks-portrait ks-noflip" src="{{ $img('owner-arms.webp') }}" alt="" width="620" height="821" loading="lazy">
         </div>
     </div>
 </section>
