@@ -79,5 +79,6 @@
         </div>
     </div>
 </footer>
+<script>(function(){var h=document.getElementById('ks-header');if(!h)return;function f(){h.classList.toggle('scrolled',window.scrollY>40)}f();window.addEventListener('scroll',f,{passive:true});h.querySelectorAll('.ks-nav a').forEach(function(a){a.addEventListener('click',function(){h.classList.remove('open')})})})();</script>
 </body>
 </html>
