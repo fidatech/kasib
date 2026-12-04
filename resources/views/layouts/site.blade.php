@@ -74,7 +74,6 @@
             </div>
         </div>
         <div class="ks-footer-copy">
-            <span>{{ __(':name is made by Fida Technologies, Kabul.', ['name' => __(config('app.name'))]) }}</span>
             <span>© {{ date('Y') }} {{ config('app.name') }} · <a href="https://fida.af" target="_blank" rel="noopener"><b>Fida Technologies</b></a></span>
         </div>
     </div>
