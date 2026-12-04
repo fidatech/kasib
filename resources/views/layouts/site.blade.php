@@ -12,7 +12,7 @@
 <a class="visually-hidden-focusable" href="#main">{{ __('Skip to the content') }}</a>
 <header class="site-nav">
     <div class="site-wrap">
-        <a href="{{ url('/') }}" class="brand-link"><x-brand-logo :size="34" /><span class="brand-text">{{ config('app.name') }}</span></a>
+        <a href="{{ url('/') }}" class="brand-link"><x-brand-wordmark :height="40" /></a>
         <nav class="site-links" aria-label="{{ __('Main menu') }}">
             <a href="{{ url('/') }}#features">{{ __('Features') }}</a>
             <a href="{{ url('/') }}#how">{{ __('How it works') }}</a>

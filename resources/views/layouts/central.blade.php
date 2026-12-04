@@ -10,7 +10,7 @@
 <div class="app-wrapper">
     <aside class="app-sidebar" id="appSidebar" aria-label="{{ __('app.nav.menu') }}">
         <div class="sidebar-brand">
-            <a href="{{ route('admin.home') }}" class="brand-link"><x-brand-logo /><span class="brand-text">{{ config('app.name') }}</span></a>
+            <a href="{{ route('admin.home') }}" class="brand-link"><x-brand-wordmark :height="34" /></a>
         </div>
         <div class="sidebar-scroll" id="sidebarScroll">
             <ul class="sidebar-menu" id="sidebarMenu">
