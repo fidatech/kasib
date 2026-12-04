@@ -13,8 +13,8 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-wrap{max-width:1240px;margin:0 auto;padding:0 24px}
 .ks-num{direction:ltr;unicode-bidi:isolate}
 
-.ks-girih{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%230f4c3a' stroke-opacity='.09' stroke-width='1.4'%3E%3Cpath d='M20 20h24v24H20z'/%3E%3Cpath d='M32 15l17 17-17 17-17-17z'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3C/g%3E%3C/svg%3E")}
-.ks-girih-light{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.08' stroke-width='1.4'%3E%3Cpath d='M20 20h24v24H20z'/%3E%3Cpath d='M32 15l17 17-17 17-17-17z'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3C/g%3E%3C/svg%3E")}
+.ks-girih{background-image:url("../img/site/pattern.svg");background-size:280px 280px}
+.ks-girih-light{background-image:url("../img/site/pattern-light.svg");background-size:280px 280px}
 
 /* buttons */
 .ks-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:999px;font-weight:800;padding:13px 24px;font-size:16px;border:2px solid transparent;cursor:pointer;transition:filter .2s,transform .2s,background .2s;line-height:1.3}
