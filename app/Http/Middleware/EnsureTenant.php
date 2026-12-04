@@ -15,6 +15,12 @@ class EnsureTenant
         if (! app(Tenancy::class)->tenant) {
             // the bare central address is the public website of the system
             if ($request->path() === '/' && $request->isMethod('GET')) {
+                // this answer comes before SetLocale runs, so the language the visitor chose is applied here
+                $locale = $request->hasSession() ? $request->session()->get('locale') : null;
+                if (in_array($locale, array_keys(config('app.locales')), true)) {
+                    app()->setLocale($locale);
+                }
+
                 return response(app(\App\Http\Controllers\SiteController::class)->home());
             }
             abort(404);

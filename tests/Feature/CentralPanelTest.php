@@ -208,6 +208,10 @@ class CentralPanelTest extends TestCase
 
         // the public website: what the system is, the prices and the form; search engines may list it
         $this->get('/')->assertOk()->assertSee('Register your business')->assertSee('$200')->assertSee('$400')->assertSee('Starter')->assertSee('Pro')->assertSee('Already a client?')->assertDontSee('Da Afghanistan Bank')->assertDontSee('noindex');
+        // the language chosen on the website is the language of the home page (Dari and Pashto, right to left)
+        $this->withSession(['locale' => 'fa'])->get('/')->assertOk()->assertSee('dir="rtl"', false)->assertSee('در جیب‌تان.')->assertSee('کاسب');
+        $this->withSession(['locale' => 'ps'])->get('/')->assertOk()->assertSee('ټول حساب،');
+        $this->withSession(['locale' => 'en'])->get('/')->assertOk()->assertSee('in your pocket.');
         $this->get('/register')->assertOk()->assertSee('Send the request');
         // the provinces and their cities come from the database, in the language of the page
         $this->assertSame([34, 405], [\App\Models\Central\Province::count(), \App\Models\Central\City::count()]);
