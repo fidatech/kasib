@@ -922,7 +922,7 @@ a.dash-today:hover { box-shadow: 0 8px 22px rgba(15, 23, 42, .08); }
 @media (max-width: 575px) { .dash-bars { height: 160px; gap: 3px; } .dash-tick { font-size: 9.5px; } .dash-split { grid-template-columns: 1fr; } }
 
 /* ------------------------------------------------------------ the public website */
-.site-body { --site-accent: #047857; --site-accent-dark: #065f46; --site-ink: #0f172a; --site-mute: #475569; --site-line: #e2e8f0; --site-soft: #f1f5f9; background: #fff; color: var(--site-ink); }
+.site-body { --site-accent: #0f4c3a; --site-accent-dark: #0b3a2c; --site-saffron: #f2a516; --site-ink: #0f172a; --site-mute: #475569; --site-line: #e2e8f0; --site-soft: #f1f5f9; background: #fff; color: var(--site-ink); }
 .site-body .btn-primary { background: var(--site-accent); border-color: var(--site-accent); color: #fff; }
 .site-body .btn-primary:hover, .site-body .btn-primary:focus { background: var(--site-accent-dark); border-color: var(--site-accent-dark); color: #fff; }
 .site-body .btn-outline-soft { border: 1px solid var(--site-line); color: var(--site-ink); background: #fff; }
@@ -941,7 +941,7 @@ a.dash-today:hover { box-shadow: 0 8px 22px rgba(15, 23, 42, .08); }
 .site-languages button.active { background: var(--site-soft); color: var(--site-ink); }
 .site-hero { padding: 64px 0 80px; }
 .site-hero .site-wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.site-kicker { display: inline-block; font-size: 15px; font-weight: 600; color: var(--site-accent); }
+.site-kicker { display: inline-block; font-size: 15px; font-weight: 700; color: #8a5a00; background: #fdf1d6; padding: 4px 12px; border-radius: 999px; }
 .site-hero h1 { font-size: clamp(32px, 4.6vw, 54px); line-height: 1.1; letter-spacing: -0.02em; color: var(--site-ink); margin: 16px 0 20px; }
 .site-hero p { font-size: 19px; line-height: 1.6; color: var(--site-mute); max-width: 600px; margin: 0; }
 .site-hero .site-note { font-size: 15px; margin-top: 16px; color: var(--site-accent-dark); font-weight: 600; }

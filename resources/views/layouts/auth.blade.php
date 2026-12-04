@@ -6,7 +6,7 @@
 <body class="auth-body">
 <div class="auth-shell">
     <aside class="auth-hero">
-        <a href="{{ url('/') }}" class="brand-link"><x-brand-logo :size="36" inverse /><span class="brand-text">{{ config('app.name') }}</span></a>
+        <a href="{{ url('/') }}" class="brand-link"><x-brand-wordmark :height="40" white /></a>
         <div>
             <span class="ah-kicker"><x-icon name="landmark" /> {{ __('app.auth.hero_kicker') }}</span>
             <h1>{{ __('app.auth.hero_title') }}</h1>
