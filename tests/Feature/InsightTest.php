@@ -190,11 +190,15 @@ class InsightTest extends TestCase
     {
         $this->business();
         $this->owner();
-        $this->openingCash('AFN', '10000');
-        $cash = $this->cash();
         $ahmad = $this->party('Ahmad');
+        $cash = Accounts::party($this->party('AIB current account', null, 'bank'), Currency::where('code', 'AFN')->firstOrFail());
+        Vouchers::moneyIn($ahmad, $cash, today_iso(), '10000');
         Vouchers::moneyIn($ahmad, $cash, today_iso(), '2000');
         Vouchers::moneyOut($ahmad, $cash, today_iso(), '500');
+        // cash is counted, not reconciled: it is not offered
+        $till = $this->cash();
+        $this->get('/reconciliation?account='.$till->id)->assertOk()->assertSee('Choose an account');
+        $this->put('/reconciliation', ['account' => $till->id, 'shown' => [], 'cleared' => []])->assertNotFound();
         $lines = \App\Models\JournalLine::where('account_id', $cash->id)->orderBy('id')->pluck('id')->all();
         $other = \App\Models\JournalLine::where('account_id', '!=', $cash->id)->value('id');
         $this->assertCount(3, $lines);
