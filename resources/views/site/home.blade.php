@@ -159,7 +159,7 @@
             </ol>
             <a class="ks-btn ks-btn-gold ks-btn-lg" href="{{ route('site.register') }}">{{ ($trial ?? null) ? __('Open your system') : __('Register your business') }}</a>
         </div>
-        <div class="ks-how-art"><img src="{{ $img('engineer-phone.webp') }}" alt="" width="640" height="942" loading="lazy"></div>
+        <div class="ks-how-art"><div class="ks-arch"><img class="ks-portrait" src="{{ $img('portrait.webp') }}" alt="" width="700" height="796" loading="lazy"></div></div>
     </div>
 </section>
 
@@ -232,7 +232,7 @@
                 @if ($trial ?? null)<p>{{ __('Free for :days days. Your system opens at once; nothing is paid now.', ['days' => $trial]) }}</p>@endif
                 <a class="ks-btn ks-btn-gold ks-btn-lg" href="{{ route('site.register') }}">{{ $start }}</a>
             </div>
-            <img src="{{ $img('engineer-wave.webp') }}" alt="" width="640" height="943" loading="lazy">
+            <img class="ks-portrait" src="{{ $img('portrait.webp') }}" alt="" width="700" height="796" loading="lazy">
         </div>
     </div>
 </section>
