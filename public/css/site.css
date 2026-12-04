@@ -5,8 +5,8 @@
  */
 @font-face{font-family:"KsVazir";src:url("../fonts/vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap}
 
-html:has(body.ks-site){overflow-x:hidden}
-html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-serif;background:#f6efe2;color:#14261f;margin:0;overflow-x:hidden}
+html:has(body.ks-site){overflow-x:clip}
+html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-serif;background:#f6efe2;color:#14261f;margin:0;overflow-x:clip}
 .ks-site{--g:#0f4c3a;--g2:#1a7a5a;--s:#f2a516;--paper:#f6efe2;--cream:#fffaf0;--ink:#14261f;--mute:#4b5a52;--line:#e6dac3}
 .ks-site a{text-decoration:none;color:inherit}
 .ks-site h1,.ks-site h2,.ks-site h3{color:inherit;font-family:inherit}
@@ -266,3 +266,6 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-ic .fi{font-size:26px;color:#fff}
 .ks-answer .ks-badge{display:inline-flex;align-items:center;gap:8px}
 .ks-answer .ks-badge b{width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.09);display:grid;place-items:center;font-size:12px}
+.ks-header{transition:box-shadow .2s,background .2s}
+.ks-header.scrolled{background:rgba(246,239,226,.97);box-shadow:0 8px 24px rgba(20,38,31,.1)}
+.ks-site main [id]{scroll-margin-top:90px}
