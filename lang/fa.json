@@ -3459,5 +3459,11 @@
     "Kasib": "کاسب",
     "Everything in :plan": "هر چه در پلان :plan است",
     ":currency only, starting from zero. Open to add other currencies or an opening balance.": ":currency، از صفر شروع می‌شود. برای ارزهای دیگر یا بیلانس اول، باز کنید.",
-    "More details": "جزئیات بیشتر"
+    "More details": "جزئیات بیشتر",
+    "Your last sign-ins. If one is not yours, change your password.": "آخرین ورودهای شما. اگر یکی از آن‌ها از شما نیست، رمز خود را عوض کنید.",
+    "No sign-ins yet.": "هنوز ورودی ثبت نشده است.",
+    "Everyone's sign-ins": "ورود همه کاربران",
+    "Latest": "آخرین",
+    "Turned on": "روشن",
+    "Turned off": "خاموش"
 }

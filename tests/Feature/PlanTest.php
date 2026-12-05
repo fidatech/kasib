@@ -32,10 +32,12 @@ class PlanTest extends TestCase
             $menu->assertDontSee('>'.$entry.'<', false);
         }
         // what Starter keeps
-        foreach (['/money-in', '/expenses', '/income', '/reports/profit-and-loss', '/journal', '/audit', '/sessions', '/two-step', '/backups', '/settings'] as $page) {
+        foreach (['/money-in', '/expenses', '/income', '/reports/profit-and-loss', '/journal', '/audit', '/sessions', '/profile', '/backups', '/settings'] as $page) {
             $this->get($page)->assertOk();
         }
-        $this->get('/')->assertSee('>Expenses<', false)->assertSee('>Audit Log<', false)->assertSee('>Two-step sign-in<', false);
+        // the audit log is in the profile menu; two-step sign-in on the profile page; sessions and backups under Settings
+        $this->get('/')->assertSee('>Expenses<', false)->assertSee('>Audit Log<', false)->assertSee('>Active Sessions<', false)->assertSee('>Backup &amp; Restore<', false);
+        $this->get('/profile')->assertSee('Two-step sign-in')->assertSee('Sign-in History');
     }
 
     public function test_pro_shows_and_opens_them_all_but_the_journal_entry_form_is_off_the_menu(): void
