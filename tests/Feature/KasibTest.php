@@ -336,14 +336,19 @@ class KasibTest extends TestCase
         $this->business();
         $user = $this->owner();
         $sections = fn () => array_column(Menu::for($user), 'label');
+        // the chart of accounts and opening balances are under Finances, and go away in simple mode
+        $finances = fn () => array_column(collect(Menu::for($user))->firstWhere('label', 'Finances')['children'] ?? [], 'label');
 
-        $this->assertContains('Accounting', $sections());
+        $this->assertContains('Chart of Accounts', $finances());
+        $this->assertContains('Opening Balances', $finances());
         $this->put('/settings', ['company_name' => 'Acme business', 'simple_mode' => 1])->assertSessionHasNoErrors()->assertRedirect('/settings');
-        $this->assertNotContains('Accounting', $sections());
+        $this->assertNotContains('Chart of Accounts', $finances());
+        $this->assertNotContains('Opening Balances', $finances());
         $this->assertContains('Finances', $sections());
+        $this->assertContains('Money In', $finances());
 
         $this->put('/settings', ['company_name' => 'Acme business', 'simple_mode' => 0])->assertSessionHasNoErrors();
-        $this->assertContains('Accounting', $sections());
+        $this->assertContains('Chart of Accounts', $finances());
     }
 
     public function test_a_deal_works_out_its_own_profit_or_loss(): void

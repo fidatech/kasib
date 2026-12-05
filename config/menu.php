@@ -45,6 +45,8 @@ return [
         ['label' => 'Recurring Expenses', 'route' => 'recurring-expenses.index', 'active' => 'recurring-expenses.*', 'can' => 'expenses.view'],
         ['label' => 'Expense Budgets', 'route' => 'budgets.index', 'active' => 'budgets.*', 'can' => 'expenses.view'],
         ['label' => 'Daily Cash Count', 'route' => 'cash-counts.index', 'active' => 'cash-counts.*', 'can' => 'transactions.view', 'advanced' => true],
+        ['label' => 'Chart of Accounts', 'route' => 'chart.index', 'can' => 'accounts.view', 'advanced' => true],
+        ['label' => 'Opening Balances', 'route' => 'opening.index', 'active' => 'opening.*', 'can' => 'accounts.view', 'advanced' => true],
     ]],
     ['label' => 'Sales & Purchases', 'icon' => 'file-invoice-dollar', 'pro' => true, 'children' => [
         ['label' => 'Sales', 'route' => 'trade.index', 'params' => ['kind' => 'sales'], 'can' => 'transactions.view'],
@@ -64,8 +66,6 @@ return [
 
     ['heading' => 'Accounting'],
     ['label' => 'Accounting', 'icon' => 'landmark', 'advanced' => true, 'children' => [
-        ['label' => 'Chart of Accounts', 'route' => 'chart.index', 'can' => 'accounts.view'],
-        ['label' => 'Opening Balances', 'route' => 'opening.index', 'active' => 'opening.*', 'can' => 'accounts.view'],
         ['label' => 'Assets', 'route' => 'assets.index', 'active' => 'assets.*', 'can' => 'assets.view'],
         ['label' => 'Depreciation', 'route' => 'depreciation.index', 'active' => 'depreciation.*', 'can' => 'assets.view'],
         ['label' => 'Liabilities', 'route' => 'liabilities.index', 'active' => 'liabilities.*', 'can' => 'liabilities.view'],
