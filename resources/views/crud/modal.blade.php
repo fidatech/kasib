@@ -6,8 +6,10 @@
     <div class="alert alert-danger" data-quick-errors hidden></div>
     <div class="row">
         @foreach ($fields as $field)
+            @continue(! empty($field['more']))
             @include('crud.field', ['field' => $field, 'compact' => true])
         @endforeach
+        @include('crud.more', ['compact' => true])
     </div>
     <div class="d-flex gap-2 justify-content-end mt-3">
         <button type="button" class="btn btn-light-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
