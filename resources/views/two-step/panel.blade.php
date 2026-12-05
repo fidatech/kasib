@@ -1,11 +1,12 @@
-@extends('layouts.app', ['title' => __('Two-step sign-in')])
-
-@section('content')
-<x-page-header :title="__('Two-step sign-in')" icon="shield-halved" :subtitle="__('After your password, the system asks for a code from an authenticator app on your phone.')" />
-
-<div class="card">
+{{-- Two-step sign-in, as a card of the profile page: off, being set up, or on. --}}
+<div class="card" id="two-step">
+    <div class="card-header d-flex flex-nowrap align-items-center gap-2">
+        <span class="icon-soft flex-shrink-0 {{ $twoStep['on'] ? 'success' : 'warning' }}"><x-icon name="shield-halved" /></span>
+        <div class="flex-grow-1"><h2 class="h5 card-title mb-0">{{ __('Two-step sign-in') }}</h2><small class="text-muted">{{ __('After your password, the system asks for a code from an authenticator app on your phone.') }}</small></div>
+        <span class="badge {{ $twoStep['on'] ? 'bg-success' : 'bg-secondary' }}">{{ $twoStep['on'] ? __('Turned on') : __('Turned off') }}</span>
+    </div>
     <div class="card-body">
-        @if ($on)
+        @if ($twoStep['on'])
             <div class="alert alert-success">{{ __('Two-step sign-in is on for your user.') }}</div>
             <form method="POST" action="{{ route('two-step.disable') }}" class="row g-2 align-items-end">
                 @csrf
@@ -17,13 +18,13 @@
                 </div>
                 <div class="col-auto"><button type="submit" class="btn btn-outline-soft">{{ __('Switch it off') }}</button></div>
             </form>
-        @elseif ($secret)
+        @elseif ($twoStep['secret'])
             <div class="row g-4 align-items-center">
-                <div class="col-auto">{!! $qr !!}</div>
+                <div class="col-auto">{!! $twoStep['qr'] !!}</div>
                 <div class="col">
                     <ol class="mb-3">
                         <li>{{ __('Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or another).') }}</li>
-                        <li>{{ __('Scan this picture with it, or type this key:') }} <code dir="ltr">{{ trim(chunk_split($secret, 4, ' ')) }}</code></li>
+                        <li>{{ __('Scan this picture with it, or type this key:') }} <code dir="ltr">{{ trim(chunk_split($twoStep['secret'], 4, ' ')) }}</code></li>
                         <li>{{ __('Write the six-digit code the app shows.') }}</li>
                     </ol>
                     <form method="POST" action="{{ route('two-step.confirm') }}" class="row g-2 align-items-end">
@@ -46,4 +47,3 @@
         @endif
     </div>
 </div>
-@endsection

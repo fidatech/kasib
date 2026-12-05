@@ -39,7 +39,14 @@ class PreferenceController extends Controller
 
     public function profile(): View
     {
-        return view('profile.edit', ['user' => auth()->user()]);
+        $user = auth()->user();
+
+        return view('profile.edit', [
+            'user' => $user,
+            'twoStep' => TwoStepController::state($user),
+            // his own last sign-ins, so a sign-in he does not know stands out
+            'signIns' => \App\Models\AuditLog::where('user_id', $user->id)->where('action', 'signed in')->latest('created_at')->limit(10)->get(),
+        ]);
     }
 
     public function updateProfile(Request $request): RedirectResponse

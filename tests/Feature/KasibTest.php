@@ -759,9 +759,10 @@ class KasibTest extends TestCase
         $owner = $this->owner();
         $secret = fn () => \Illuminate\Support\Facades\Crypt::decryptString($owner->fresh()->two_factor_secret);
 
-        $this->get('/two-step')->assertOk()->assertSee('Set it up');
-        $this->post('/two-step')->assertRedirect('/two-step');
-        $this->get('/two-step')->assertOk()->assertSee('<svg', false)->assertSee(substr($secret(), 0, 4));
+        $this->get('/two-step')->assertRedirect('/profile#two-step');
+        $this->get('/profile')->assertOk()->assertSee('Set it up')->assertSee('Sign-in History');
+        $this->post('/two-step')->assertRedirect('/profile#two-step');
+        $this->get('/profile')->assertOk()->assertSee('<svg', false)->assertSee(substr($secret(), 0, 4));
         // nothing is asked at sign-in until a code has confirmed the phone
         $this->assertNull($owner->fresh()->two_factor_confirmed_at);
         $this->post('/two-step/confirm', ['code' => '000000'])->assertSessionHasErrors('code');

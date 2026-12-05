@@ -111,16 +111,11 @@ return [
         ['label' => 'Users', 'route' => 'users.index', 'active' => 'users.*', 'can' => 'users.view'],
         ['label' => 'Roles', 'route' => 'roles.index', 'active' => 'roles.*', 'can' => 'users.view'],
         ['label' => 'Permissions', 'route' => 'permissions.index', 'can' => 'users.view'],
-        ['label' => 'Audit Log', 'route' => 'audit.index', 'can' => 'audit.view'],
-        ['label' => 'Sign-in History', 'route' => 'audit.index', 'params' => ['action' => 'signed in'], 'can' => 'audit.view'],
-        ['label' => 'Two-step sign-in', 'route' => 'two-step.show'],
-        ['label' => 'Active Sessions', 'route' => 'sessions.index'],
     ]],
     ['label' => 'Business', 'icon' => 'building', 'children' => [
         ['label' => 'Branches', 'route' => 'branches.index', 'active' => 'branches.*', 'can' => 'settings.view', 'pro' => true],
         ['label' => 'My Businesses', 'route' => 'businesses.index', 'active' => 'businesses.*', 'pro' => true],
         ['label' => 'Document Vault', 'route' => 'documents.index', 'active' => 'documents.*', 'can' => 'settings.view'],
-        ['label' => 'Backup & Restore', 'route' => 'backups.index', 'active' => 'backups.*', 'can' => 'settings.manage'],
         ['label' => 'Connections', 'route' => 'connections.index', 'active' => 'connections.*', 'can' => 'settings.manage', 'pro' => true],
     ]],
     ['label' => 'Settings', 'icon' => 'gear', 'children' => [
@@ -134,8 +129,11 @@ return [
         ['label' => 'Cash Forecast', 'route' => 'reports.forecast', 'can' => 'reports.view'],
         ['label' => 'WhatsApp Messages', 'route' => 'whatsapp.index', 'active' => 'whatsapp.*', 'can' => 'settings.view'],
         ['label' => 'Alerts & Summary', 'route' => 'owner.index', 'active' => 'owner.*', 'can' => 'settings.view'],
+        ['label' => 'Active Sessions', 'route' => 'sessions.index'],
+        ['label' => 'Backup & Restore', 'route' => 'backups.index', 'active' => 'backups.*', 'can' => 'settings.manage'],
     ]],
     ['label' => 'Help', 'icon' => 'circle-question', 'route' => 'help.index'],
 
-    // support, licence and invoices open from the menu of the profile in the navbar
+    // support, licence and invoices, and the audit log, open from the menu of the profile in the navbar;
+    // two-step sign-in and the user's own sign-ins are on his profile page
 ];

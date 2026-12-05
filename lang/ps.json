@@ -3459,5 +3459,11 @@
     "Kasib": "کاسب",
     "Everything in :plan": "هر څه چې په :plan پلان کې دي",
     ":currency only, starting from zero. Open to add other currencies or an opening balance.": ":currency، له صفر څخه پیلېږي. د نورو اسعارو یا لومړني بیلانس لپاره یې پرانیزئ.",
-    "More details": "نور جزئیات"
+    "More details": "نور جزئیات",
+    "Your last sign-ins. If one is not yours, change your password.": "ستاسو وروستي ننوتل. که یو یې ستاسو نه وي، خپل پټنوم بدل کړئ.",
+    "No sign-ins yet.": "تر اوسه هېڅ ننوتل نه دي ثبت شوي.",
+    "Everyone's sign-ins": "د ټولو کاروونکو ننوتل",
+    "Latest": "وروستی",
+    "Turned on": "فعال",
+    "Turned off": "غیرفعال"
 }
