@@ -1277,3 +1277,50 @@ body.is-loading .soft-bar { width: 70%; opacity: 1; transition: width 8s cubic-b
 .form-more[open] > summary { border-bottom: 1px dashed var(--border); border-radius: 12px 12px 0 0; }
 .form-more-body { padding: 14px; }
 .form-compact .form-more-body { padding: 12px; }
+
+/* ---------- phones and tablets: buttons that are easy to hit and read ----------
+   Every control is at least 44px high (the size of a finger), text is 15px (inputs 16px, so iPhone does not zoom),
+   the main action comes first, the smaller ones follow, and delete keeps a little distance from the rest. */
+@media (max-width: 991.98px) {
+    .app-content .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; line-height: 1.25; --bs-btn-font-size: 15px; --bs-btn-padding-y: .55rem; }
+    .app-content .btn-sm { min-height: 44px; --bs-btn-font-size: 14px; --bs-btn-padding-x: .9rem; border-radius: 12px; }
+    .app-content .btn .fi, .app-content .btn i { font-size: 1.05em; }
+    .app-content .form-control, .app-content .form-select, .modal .form-control, .modal .form-select { min-height: 46px; font-size: 16px; }
+    .app-content .input-group > .btn { min-width: 46px; }
+    .form-check-input { width: 22px; height: 22px; margin-top: .05em; }
+    .form-switch .form-check-input { width: 46px; height: 26px; }
+    .form-check { min-height: 30px; display: flex; align-items: center; gap: 10px; }
+    .form-check .form-check-label { font-size: 15px; }
+
+    /* the title bar: the main action on its own line, Excel and PDF as one quiet row under it */
+    .page-header-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .page-header-actions > * { min-width: 0; }
+    .page-header-actions > .btn-primary, .page-header-actions > .btn-success, .page-header-actions > .dropdown, .page-header-actions > .btn-group,
+    .page-header-actions > form, .page-header-actions > :only-child { grid-column: 1 / -1; order: -1; }
+    .page-header-actions > .btn-primary, .page-header-actions > .btn-success { min-height: 50px; --bs-btn-font-size: 16px; font-weight: 700; }
+    .page-header-actions > .dropdown > .btn, .page-header-actions > form > .btn { width: 100%; }
+    .export-buttons { grid-column: 1 / -1; order: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .export-buttons .btn { min-height: 42px; --bs-btn-font-size: 14px; background: var(--card); }
+
+    /* row actions: real buttons, not dots */
+    .act-group { gap: 10px; flex-wrap: wrap; }
+    .btn-act { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; display: inline-grid; place-items: center; }
+    .act-group .btn-act.is-red, .act-group form:has(.is-red) { margin-inline-start: 8px; }
+    .tc-actions .btn { --bs-btn-font-size: 13.5px; }
+    .tc-actions .btn i { display: inline-flex; }
+
+    .tour-card .btn, .alert .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; --bs-btn-font-size: 15px; border-radius: 12px; }
+    .pagination .page-link { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+    .topbar-icon { width: 42px; height: 42px; }
+    .tab-item em { font-size: 11.5px; }
+
+    /* a ring that shows where the keyboard or the screen reader is */
+    .btn:focus-visible, .btn-act:focus-visible, .tab-item:focus-visible, .page-link:focus-visible, .form-check-input:focus-visible, summary:focus-visible {
+        outline: 3px solid rgba(var(--primary-rgb), .55); outline-offset: 2px; box-shadow: none;
+    }
+    /* the content keeps clear of the bottom bar */
+    .app-content { padding-bottom: calc(var(--tabbar-h, 64px) + var(--safe-bottom, 0px) + 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .btn:active, .btn-act:active, .tab-item:active { transform: none !important; }
+}
