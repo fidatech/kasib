@@ -57,7 +57,18 @@
 @endif
 <div class="{{ $compact && ($field['col'] ?? 6) < 12 ? 'col-12 col-sm-6 col-lg-4' : 'col-12 col-md-'.($field['col'] ?? 6) }}">
     @if ($type === 'currencies')
-        <label class="form-label">{{ __($field['label']) }} <span class="text-danger">*</span></label>
+        @php
+            // folded away by default: the account simply starts in the main currency with nothing in it;
+            // it opens by itself when something in it was filled in or is wrong
+            $oldCurrencies = (array) old('currencies', []);
+            $curOpen = $errors->has('currencies') || $errors->has('currencies.*')
+                || collect($oldCurrencies)->contains(fn ($c) => is_array($c) && trim((string) ($c['opening'] ?? '')) !== '')
+                || collect($oldCurrencies)->filter(fn ($c) => is_array($c) && ! empty($c['on']))->keys()->map(fn ($k) => (int) $k)->diff([(int) ($field['default'] ?? 0)])->isNotEmpty();
+            $baseCode = $field['options'][$field['default'] ?? null] ?? '';
+        @endphp
+        <details class="form-more" @if ($curOpen) open @endif>
+        <summary><span class="icon-soft warning"><x-icon name="coins" /></span><span class="form-more-title">{{ __($field['label']) }}<small>{{ __(':currency only, starting from zero. Open to add other currencies or an opening balance.', ['currency' => $baseCode]) }}</small></span><x-icon name="chevron-down" class="form-more-caret" /></summary>
+        <div class="form-more-body">
         <div class="row g-2">
             @foreach ($field['options'] as $currencyId => $code)
                 @php
@@ -87,6 +98,8 @@
         @if (! empty($field['help']))
             <div class="form-text">{{ __($field['help']) }}</div>
         @endif
+        </div>
+        </details>
     @elseif ($type === 'checkbox')
         <div class="form-check form-switch mt-md-4 pt-md-2">
             <input type="hidden" name="{{ $name }}" value="0">

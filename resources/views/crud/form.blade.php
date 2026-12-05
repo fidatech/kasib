@@ -11,8 +11,10 @@
     <div class="card-body">
         <div class="row g-3">
             @foreach ($fields as $field)
+                @continue(! empty($field['more']))
                 @include('crud.field', ['field' => $field])
             @endforeach
+            @include('crud.more')
         </div>
     </div>
     <div class="card-footer d-flex gap-2 justify-content-end">

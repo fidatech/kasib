@@ -530,10 +530,12 @@
     // Every page that shows a table (a list or a report, not a form) gets two buttons in its title bar:
     // Excel downloads the table with the filters that are on the screen, PDF opens the page as a paper
     // with the print window, where "Save as PDF" makes the file.
-    pageInits.push(function () {
+    pageInits.push(function (scope) {
+        // only for the page itself, not for a form opened in a pop-up over it, and only once per title bar
+        if (scope && scope !== document && !(scope.classList && scope.classList.contains('app-content'))) return;
         var main = $('.app-content');
         var header = main ? $('.page-header', main) : null;
-        if (!header || body.hasAttribute('data-no-export')) return;
+        if (!header || body.hasAttribute('data-no-export') || $('.export-buttons', header)) return;
         var tables = $$('table.table', main).filter(function (table) {
             return !table.hasAttribute('data-rows') && !table.classList.contains('dash-table') && !table.closest('form[method="POST"], form[method="post"]') && $('tbody tr td', table);
         });

@@ -92,11 +92,11 @@ class PartyController extends CrudController
         $fields = [
             ['name' => 'name', 'label' => 'Name', 'rules' => ['required', 'string', 'max:150']],
             ['name' => 'phone', 'label' => 'Phone', 'rules' => ['nullable', 'string', 'max:50']],
-            ['name' => 'address', 'label' => 'Address', 'col' => 12, 'rules' => ['nullable', 'string', 'max:255']],
+            ['name' => 'address', 'label' => 'Address', 'col' => 12, 'more' => true, 'rules' => ['nullable', 'string', 'max:255']],
         ];
 
         if (! $money) {
-            $fields[] = ['name' => 'credit_limit', 'label' => 'Credit limit', 'type' => 'decimal', 'rules' => ['nullable', 'numeric', 'gte:0'],
+            $fields[] = ['name' => 'credit_limit', 'label' => 'Credit limit', 'type' => 'decimal', 'more' => true, 'rules' => ['nullable', 'numeric', 'gte:0'],
                 'help' => __('The most this account may owe the business, valued in :currency. Empty: no limit.', ['currency' => Currency::base()->code])];
         }
 
@@ -116,8 +116,8 @@ class PartyController extends CrudController
                 'rules' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(array_keys($users))], 'help' => 'The box of a cashier comes first in his forms.'];
         }
 
-        $fields[] = ['name' => 'notes', 'label' => 'Notes', 'type' => 'textarea', 'col' => 12, 'rules' => ['nullable', 'string', 'max:2000']];
-        $fields[] = ['name' => 'is_active', 'label' => 'In use', 'type' => 'checkbox', 'default' => true];
+        $fields[] = ['name' => 'notes', 'label' => 'Notes', 'type' => 'textarea', 'col' => 12, 'more' => true, 'rules' => ['nullable', 'string', 'max:2000']];
+        $fields[] = ['name' => 'is_active', 'label' => 'In use', 'type' => 'checkbox', 'default' => true, 'more' => true];
 
         return $fields;
     }

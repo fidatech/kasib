@@ -3457,5 +3457,7 @@
     "Your questions": "ستاسو پوښتنې",
     "in your pocket.": "ستاسو په جېب کې.",
     "Kasib": "کاسب",
-    "Everything in :plan": "هر څه چې په :plan پلان کې دي"
+    "Everything in :plan": "هر څه چې په :plan پلان کې دي",
+    ":currency only, starting from zero. Open to add other currencies or an opening balance.": ":currency، له صفر څخه پیلېږي. د نورو اسعارو یا لومړني بیلانس لپاره یې پرانیزئ.",
+    "More details": "نور جزئیات"
 }

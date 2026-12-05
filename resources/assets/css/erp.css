@@ -1262,3 +1262,18 @@ body.is-loading .soft-bar { width: 70%; opacity: 1; transition: width 8s cubic-b
 .topbar-branch:disabled { opacity: 1; }
 .topbar-branch span { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 560px) { .topbar-branch span { max-width: 5rem; } }
+
+/* ---------- folded parts of a form (currencies and opening balances, more details) ---------- */
+.form-more { border: 1px dashed var(--border); border-radius: 12px; background: var(--bg); }
+.form-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; user-select: none; }
+.form-more > summary::-webkit-details-marker { display: none; }
+.form-more > summary:hover { background: rgba(0, 0, 0, .025); }
+.form-more > summary:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.form-more > summary .icon-soft { width: 32px; height: 32px; border-radius: 9px; font-size: 13px; flex-shrink: 0; }
+.form-more-title { display: flex; flex-direction: column; font-weight: 700; color: var(--heading); line-height: 1.4; min-width: 0; }
+.form-more-title small { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+.form-more-caret { margin-inline-start: auto; color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+.form-more[open] > summary .form-more-caret { transform: rotate(180deg); }
+.form-more[open] > summary { border-bottom: 1px dashed var(--border); border-radius: 12px 12px 0 0; }
+.form-more-body { padding: 14px; }
+.form-compact .form-more-body { padding: 12px; }

@@ -3457,5 +3457,7 @@
     "Your questions": "سوالات شما",
     "in your pocket.": "در جیب‌تان.",
     "Kasib": "کاسب",
-    "Everything in :plan": "هر چه در پلان :plan است"
+    "Everything in :plan": "هر چه در پلان :plan است",
+    ":currency only, starting from zero. Open to add other currencies or an opening balance.": ":currency، از صفر شروع می‌شود. برای ارزهای دیگر یا بیلانس اول، باز کنید.",
+    "More details": "جزئیات بیشتر"
 }

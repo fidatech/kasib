@@ -464,10 +464,11 @@ if (select.multiple || select.hasAttribute('data-plain') || select.closest('.inp
 if (select.hasAttribute('data-search') || select.options.length >= 9) ERP.searchSelect(select);
 });
 };
-pageInits.push(function () {
+pageInits.push(function (scope) {
+if (scope && scope !== document && !(scope.classList && scope.classList.contains('app-content'))) return;
 var main = $('.app-content');
 var header = main ? $('.page-header', main) : null;
-if (!header || body.hasAttribute('data-no-export')) return;
+if (!header || body.hasAttribute('data-no-export') || $('.export-buttons', header)) return;
 var tables = $$('table.table', main).filter(function (table) {
 return !table.hasAttribute('data-rows') && !table.classList.contains('dash-table') && !table.closest('form[method="POST"], form[method="post"]') && $('tbody tr td', table);
 });
