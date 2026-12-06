@@ -184,3 +184,6 @@ String showDate(String? iso, {required bool shamsi, required bool rtl}) {
   }
   return '${d.day} ${gregorianMonthsEn[d.month - 1]} ${d.year}';
 }
+
+/// Numbers like phones read left to right even inside Dari or Pashto text.
+String ltr(String text) => text.isEmpty ? text : '\u2066$text\u2069';

@@ -365,7 +365,7 @@ Future<Party?> pickParty(BuildContext context, {String type = 'party', Widget? f
       tile: (p) => ListTile(
         leading: CircleAvatar(backgroundColor: kGreenSoft, foregroundColor: kGreen, child: Text(p.name.isEmpty ? '?' : p.name.characters.first)),
         title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text([Store.i.group(p.groupId)?.name ?? '', if (p.phone.isNotEmpty) p.phone].join(' · ')),
+        subtitle: Text([Store.i.group(p.groupId)?.name ?? '', if (p.phone.isNotEmpty) ltr(p.phone)].join(' · ')),
         trailing: Balances(p.balances, compact: true),
         onTap: () => Navigator.pop(context, p),
       ),

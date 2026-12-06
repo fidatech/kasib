@@ -88,7 +88,7 @@ void main() {
     await snap('accounts');
     await tester.tap(find.text(customers.first.name).first);
     await snap('account');
-    await tester.pageBack();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await settle();
 
     // offline: the server is out of reach from now on

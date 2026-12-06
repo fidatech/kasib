@@ -211,7 +211,7 @@ class _BalancesReportState extends State<BalancesReport> with Reloads {
               for (final p in rows)
                 ListTile(
                   title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: p.phone.isEmpty ? null : Text(p.phone),
+                  subtitle: p.phone.isEmpty ? null : Text(ltr(p.phone)),
                   trailing: Balances(Map.fromEntries(p.balances.entries.where((e) => _owed ? e.value > 0 : e.value < 0)), compact: true),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _openParty(p.key))),
                 ),

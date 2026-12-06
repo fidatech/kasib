@@ -84,7 +84,7 @@ class _AccountsPageState extends State<AccountsPage> with Reloads {
                           leading: CircleAvatar(backgroundColor: kGreenSoft, foregroundColor: kGreen, child: Text(p.name.isEmpty ? '?' : p.name.characters.first, style: const TextStyle(fontWeight: FontWeight.w800))),
                           title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                            Text([g?.name ?? '', if (p.phone.isNotEmpty) p.phone].join(' · '), style: const TextStyle(fontSize: 12.5, color: kMuted)),
+                            Text([g?.name ?? '', if (p.phone.isNotEmpty) ltr(p.phone)].join(' · '), style: const TextStyle(fontSize: 12.5, color: kMuted)),
                             if (p.isLocal) const StatusBadge('pending'),
                           ]),
                           trailing: Balances(p.balances, money: g?.isMoney == true, compact: true),
@@ -212,7 +212,7 @@ class _PartyPageState extends State<PartyPage> with Reloads {
                 padding: const EdgeInsets.all(18),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Expanded(child: Text([g?.name ?? '', if (p.phone.isNotEmpty) p.phone].join(' · '), style: const TextStyle(color: kMuted))),
+                    Expanded(child: Text([g?.name ?? '', if (p.phone.isNotEmpty) ltr(p.phone)].join(' · '), style: const TextStyle(color: kMuted))),
                     if (p.isLocal) const StatusBadge('pending'),
                     if (!p.isActive) Text(tr('switched_off'), style: const TextStyle(color: kRed)),
                   ]),

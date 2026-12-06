@@ -82,7 +82,14 @@ class _HomePageState extends State<HomePage> with Reloads {
             const SizedBox(height: 10),
             if (values.isEmpty) const Text('0', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             for (final e in values.entries)
-              Padding(padding: const EdgeInsets.only(bottom: 2), child: Amount(e.value, s.code(e.key), colored: false, style: TextStyle(fontSize: values.length > 2 ? 16 : 20, fontWeight: FontWeight.w800, color: color))),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Amount(e.value, s.code(e.key), colored: false, style: TextStyle(fontSize: values.length > 2 ? 16 : 20, fontWeight: FontWeight.w800, color: color)),
+                ),
+              ),
           ]),
         ),
       ),
