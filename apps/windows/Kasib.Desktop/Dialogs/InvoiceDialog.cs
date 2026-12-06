@@ -216,11 +216,10 @@ public sealed class InvoiceDialog : Form
 
     private void Totals()
     {
-        var code = Store.I.Code(CurrencyId);
         var sub = Lines().Sum(l => l.Amount);
-        _subtotal.Text = $"{L.T("subtotal")}: {Fmt.Money(sub)} {code}";
-        _total.Text = $"{L.T("total")}: {Fmt.Money(Total)} {code}";
-        _credit.Text = WalkIn ? "" : $"{L.T("left_to_pay")}: {Fmt.Money(Total - (_paid.Value ?? 0))} {code}";
+        _subtotal.Text = $"{L.T("subtotal")}: {Ui.Money(sub, CurrencyId)}";
+        _total.Text = $"{L.T("total")}: {Ui.Money(Total, CurrencyId)}";
+        _credit.Text = WalkIn ? "" : $"{L.T("left_to_pay")}: {Ui.Money(Total - (_paid.Value ?? 0), CurrencyId)}";
     }
 
     private void NewItem()

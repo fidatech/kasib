@@ -45,7 +45,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force ..\..\out | Out-Null
           $n = 100 + [int]$env:GITHUB_RUN_NUMBER
-          dotnet publish Kasib.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=2.1.$n -o ..\..\out\app 2>&1 | Tee-Object ..\..\out\build.txt
+          dotnet publish Kasib.Desktop -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=false -p:SatelliteResourceLanguages=en -p:Version=2.1.$n -o ..\..\out\app 2>&1 | Tee-Object ..\..\out\build.txt
           if ($LASTEXITCODE -ne 0) { exit 1 }
           "2.1.$n" | Out-File ..\..\out\version.txt
           Get-ChildItem ..\..\out\app | Format-Table Name, Length

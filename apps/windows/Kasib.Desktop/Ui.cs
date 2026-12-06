@@ -34,7 +34,12 @@ public static class Ui
         if (c is Form f) f.RightToLeftLayout = L.Rtl;
     }
 
-    public static string Money(long cents, int? currencyId) => Fmt.Money(cents) + " " + S.Code(currencyId);
+    public static string Money(long cents, int? currencyId) => Ltr(Fmt.Money(cents) + " " + S.Code(currencyId));
+
+    /// <summary>Amounts read left to right inside Dari and Pashto too: "2,500 AFN", "-55,000".</summary>
+    public static string Ltr(string text) => L.Rtl && text.Length > 0 && text[0] != '\u202A' ? "\u202A" + text + "\u202C" : text;
+
+    public static string Plain(string? text) => (text ?? "").Replace("\u202A", "").Replace("\u202C", "");
 
     // ---------------------------------------------------------------- grids
 
@@ -70,6 +75,15 @@ public static class Ui
         g.DefaultCellStyle.ForeColor = Ink;
         g.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         g.AlternatingRowsDefaultCellStyle.BackColor = RowAlt;
+        // numbers keep their order in right-to-left grids
+        g.CellFormatting += (_, e) =>
+        {
+            if (e.ColumnIndex >= 0 && g.Columns[e.ColumnIndex].Tag as string == "num" && e.Value is string v && v.Length > 0)
+            {
+                e.Value = Ltr(v);
+                e.FormattingApplied = true;
+            }
+        };
         // double buffering: no flicker on large lists
         typeof(DataGridView).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(g, true);
         return g;
@@ -83,6 +97,7 @@ public static class Ui
             c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
             c.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
             c.DefaultCellStyle.Font = new Font("Consolas", 10f);
+            c.Tag = "num";
         }
         return c;
     }
@@ -103,7 +118,7 @@ public static class Ui
         if (dlg.ShowDialog(owner) != DialogResult.OK) return;
         var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
         var b = new StringBuilder();
-        string Esc(object? v) => "\"" + (v?.ToString() ?? "").Replace("\"", "\"\"") + "\"";
+        string Esc(object? v) => "\"" + Plain(v?.ToString()).Replace("\"", "\"\"") + "\"";
         b.AppendLine(string.Join(",", cols.Select(c => Esc(c.HeaderText))));
         foreach (DataGridViewRow r in grid.Rows) b.AppendLine(string.Join(",", cols.Select(c => Esc(r.Cells[c.Index].FormattedValue))));
         File.WriteAllText(dlg.FileName, b.ToString(), new UTF8Encoding(true));

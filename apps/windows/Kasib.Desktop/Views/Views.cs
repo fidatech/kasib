@@ -262,7 +262,7 @@ public sealed class AccountsView : View
                 if (p.IsLocal) row.Cells["state"].Style.ForeColor = Ui.Amber;
             }
         });
-        Foot.Text = L.T("rows_n", ("n", rows.Count)) + "     " + string.Join("     ", totals.Where(t => t.Value != 0).Select(t => $"{L.T("total")} {Store.I.Code(t.Key)}: {Fmt.Money(t.Value)}"));
+        Foot.Text = L.T("rows_n", ("n", rows.Count)) + "     " + string.Join("     ", totals.Where(t => t.Value != 0).Select(t => $"{L.T("total")}: {Ui.Money(t.Value, t.Key)}"));
     }
 
     protected override void Open(DataGridViewRow row)
@@ -367,7 +367,7 @@ public sealed class StatementView : View
         if (Grid.Rows.Count > 0) Grid.FirstDisplayedScrollingRowIndex = Grid.Rows.Count - 1;
         var debit = lines.Sum(l => l.Debit);
         var credit = lines.Sum(l => l.Credit);
-        Foot.Text = $"{L.T("debit")}: {Fmt.Money(debit)}     {L.T("credit")}: {Fmt.Money(credit)}     {L.T("balance")}: {Ui.Money(lines.LastOrDefault()?.Balance ?? 0, cid)}        {L.T("only_recent")}";
+        Foot.Text = $"{L.T("debit")}: {Ui.Ltr(Fmt.Money(debit))}     {L.T("credit")}: {Ui.Ltr(Fmt.Money(credit))}     {L.T("balance")}: {Ui.Money(lines.LastOrDefault()?.Balance ?? 0, cid)}        {L.T("only_recent")}";
     }
 
     public override void Print() => Ui.Print(Grid, L.T("statement") + " — " + (_party?.Name ?? ""), FindForm()!, _head.Text.Replace("\n", "   ·   "));
