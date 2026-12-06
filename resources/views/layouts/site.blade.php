@@ -66,6 +66,7 @@
                 <p><a href="{{ url('/') }}#signin">{{ __('Sign in') }}</a></p>
                 <p><a href="{{ route('admin.login') }}">{{ __('System administration') }}</a></p>
                 <p><a href="{{ route('site.privacy') }}">{{ __('Privacy policy') }}</a></p>
+                <p><a href="{{ route('site.terms') }}">{{ __('Terms of service') }}</a></p>
             </div>
             <div>
                 <strong>{{ $company['company_name'] }}</strong>
