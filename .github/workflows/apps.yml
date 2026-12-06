@@ -17,10 +17,8 @@ name: apps
 #   KASIB_MS_PUBLISHER       Package/Identity/Publisher, like CN=ABCD1234-...
 #   KASIB_MS_PUBLISHER_NAME  Package/Properties/PublisherDisplayName, like Fida Technologies
 
+# Replaced by mobile.yml (the offline Flutter app for Android and Windows): only by hand now.
 on:
-  push:
-    branches: [development]
-    paths: ['apps/**', '.github/build-apps', '.github/workflows/apps.yml']
   workflow_dispatch:
 
 concurrency:

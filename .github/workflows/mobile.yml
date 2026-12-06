@@ -1,0 +1,191 @@
+name: mobile
+
+# The Kasib app (apps/mobile, Flutter) for Android and Windows: it keeps a copy of the books and
+# works offline, and syncs with the business through /api/app.
+#
+#   Android   kasib.aab (Google Play) and kasib.apk (direct download); signed afterwards with the upload key
+#   Windows   kasib-setup.exe (installer for the user, no administrator needed), put on kasib.af
+#
+# Everything a run made, with its logs, goes to the branch apps-build.
+
+on:
+  push:
+    branches: [development]
+    paths: ['apps/mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: kasib-mobile
+  cancel-in-progress: true
+
+env:
+  KASIB_BUILD: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare
+        working-directory: apps/mobile
+        run: |
+          flutter --version | tee ../../flutter-version.txt
+          flutter create --platforms=android,windows --org af.kasib --project-name kasib . > /dev/null
+          python3 tool/patch_platforms.py
+          flutter pub get
+          dart run flutter_launcher_icons
+      - name: Analyze and test
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee ../../analyze.txt
+          flutter test 2>&1 | tee ../../test.txt
+      - name: Build
+        working-directory: apps/mobile
+        run: |
+          N=$((KASIB_BUILD + 10))
+          flutter build appbundle --release --build-number $N --build-name 2.0.$N
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-number $N --build-name 2.0.$N
+          mkdir -p ../../out
+          cp build/app/outputs/bundle/release/app-release.aab ../../out/kasib.aab
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ../../out/kasib-unsigned.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk ../../out/kasib-arm32-unsigned.apk
+          echo "2.0.$N" > ../../out/version.txt
+      - if: always()
+        run: mkdir -p out && cp -f analyze.txt test.txt flutter-version.txt out/ 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          retention-days: 30
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          flutter create --platforms=android,windows --org af.kasib --project-name kasib . > /dev/null
+          python tool/patch_platforms.py
+          flutter pub get
+          dart run flutter_launcher_icons
+      - name: Build
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          N=$((KASIB_BUILD + 10))
+          flutter build windows --release --build-number $N --build-name 2.0.$N 2>&1 | tee ../../windows-build.txt
+          # the C++ runtime the app needs, so it runs on a computer without it
+          for f in msvcp140.dll vcruntime140.dll vcruntime140_1.dll; do cp "/c/Windows/System32/$f" build/windows/x64/runner/Release/ || true; done
+          ls build/windows/x64/runner/Release
+      - name: Installer
+        working-directory: apps/mobile/installer
+        shell: pwsh
+        run: |
+          $env:KASIB_VERSION = "2.0.$([int]$env:KASIB_BUILD + 10)"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc kasib.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force ..\..\..\out | Out-Null
+          Copy-Item ..\out\kasib-setup.exe ..\..\..\out\
+      - if: always()
+        shell: bash
+        run: mkdir -p out && cp -f windows-build.txt out/ 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: out/*
+          retention-days: 30
+
+  # the app against a real server: the demo business on this machine
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/kasib-central.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      CENTRAL_DOMAINS: localhost,127.0.0.1
+      DEMO_TRANSACTIONS: '200'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, bcmath, intl, pdo_sqlite, zip, dom
+          coverage: none
+      - name: The server, with the demo business
+        run: |
+          sudo apt-get install -y -qq libsqlite3-dev > /dev/null
+          echo "127.0.0.1 demo.kasib.test" | sudo tee -a /etc/hosts
+          composer install --no-interaction --prefer-dist --no-progress -q
+          cp .env.example .env && php artisan key:generate -q
+          touch /tmp/kasib-central.sqlite
+          php artisan migrate --force -q
+          php artisan demo:refresh pro
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > /tmp/serve.log 2>&1 &
+          sleep 3
+          curl -s -o /dev/null -w "login page: %{http_code}\n" -H "Host: demo.kasib.test" http://127.0.0.1:8000/login
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: The app against it
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          flutter pub get
+          export KASIB_FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          KASIB_TEST_HOST=demo.kasib.test:8000 flutter test --update-goldens test/flow_test.dart 2>&1 | tee ../../e2e.txt
+      - if: always()
+        run: |
+          mkdir -p out/shots
+          cp -f e2e.txt out/ 2>/dev/null || true
+          cp -f apps/mobile/test/shots/*.png out/shots/ 2>/dev/null || true
+          tail -60 /tmp/serve.log > out/serve.txt 2>/dev/null || true
+          tail -80 storage/logs/laravel.log > out/laravel.txt 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: out
+          retention-days: 30
+
+  # every file and log to the branch apps-build, where they are picked up to be signed and published
+  collect:
+    needs: [android, windows, e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: |
+          cd files && ls -l
+          printf 'android=%s windows=%s e2e=%s run=%s\n' "${{ needs.android.result }}" "${{ needs.windows.result }}" "${{ needs.e2e.result }}" "${{ github.run_id }}" > result.txt
+          git init -q -b apps-build && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Kasib app build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apps-build

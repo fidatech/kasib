@@ -61,6 +61,7 @@
             @endif
             <div class="card-footer d-flex gap-2 justify-content-end">
                 <a class="btn btn-sm btn-outline-soft" href="{{ route('sessions.index') }}"><x-icon name="laptop" class="me-1" /> {{ __('Active Sessions') }}</a>
+                <a class="btn btn-sm btn-outline-soft" href="{{ route('sync-conflicts.index') }}"><x-icon name="mobile-screen" class="me-1" /> {{ __('Apps and devices') }}</a>
                 @can('audit.view')
                     <a class="btn btn-sm btn-outline-soft" href="{{ route('audit.index', ['action' => 'signed in']) }}"><x-icon name="clock-rotate-left" class="me-1" /> {{ __('Everyone\'s sign-ins') }}</a>
                 @endcan

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The Kasib apps: Android (Google Play and a direct download) and the desktop (Microsoft Store, .exe and .msi).
- * The files for direct download are put in storage/app/downloads by the build of the apps (.github/workflows/apps.yml).
+ * The Kasib app, offline-first (apps/mobile): Android (Google Play and a direct download) and Windows (an installer).
+ * The files for direct download are signed and put in storage/app/downloads by .github/workflows/apk-publish.yml.
  * A store link shows on the website once its listing is live: set the address here when the store has published it.
  */
 return [
@@ -14,6 +14,6 @@ return [
     'files' => [
         'kasib.apk' => ['label' => 'Android', 'type' => 'application/vnd.android.package-archive'],
         'kasib-setup.exe' => ['label' => 'Windows', 'type' => 'application/vnd.microsoft.portable-executable'],
-        'kasib.msi' => ['label' => 'Windows (MSI)', 'type' => 'application/x-msi'],
+        'kasib-arm32.apk' => ['label' => 'Android (older phones)', 'type' => 'application/vnd.android.package-archive'],
     ],
 ];

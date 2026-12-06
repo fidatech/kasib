@@ -35,6 +35,10 @@ class InitializeTenancy
         $tenant = Tenant::where('domain', $host)->first();
         abort_if(! $tenant, 404);
 
+        // the apps read a short answer instead of the page
+        if (! $tenant->isActive() && $request->is('api/*')) {
+            return response()->json(['message' => $tenant->locked_reason === 'licence' ? __('The subscription of this business has ended. Open the website to renew it.') : __('This business is switched off.'), 'locked' => true], 403);
+        }
         if (! $tenant->isActive() && $tenant->locked_reason === 'licence') {
             return $this->locked($request, $tenant);
         }

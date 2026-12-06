@@ -1,7 +1,7 @@
 name: apk-publish
 
-# Puts an APK that was signed outside GitHub (pushed to the branch apps-signed as kasib.apk)
-# on kasib.af for direct download, with the same SSH secrets as the deploy.
+# Puts the app files that were signed outside GitHub (pushed to the branch apps-signed: kasib.apk,
+# kasib-arm32.apk, kasib-setup.exe) on kasib.af for direct download, with the same SSH secrets as the deploy.
 # Starts when the file .github/publish-apk changes on development.
 
 on:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: apps-signed
-      - name: Put kasib.apk on kasib.af
+      - name: Put the files on kasib.af
         run: |
           test -f kasib.apk
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
@@ -33,6 +33,12 @@ jobs:
           ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           printf 'Host server\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  ConnectTimeout 20\n' "$SSH_HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
           DIR=$(ssh server "FOLDER='$WANTED_PATH'; FOLDER=\"\${FOLDER:-\$HOME/kasib}\"; mkdir -p \"\$FOLDER/storage/app/downloads\" && echo \"\$FOLDER/storage/app/downloads\"")
-          ssh server "cat > '$DIR/kasib.apk.part' && mv '$DIR/kasib.apk.part' '$DIR/kasib.apk'" < kasib.apk
+          for f in kasib.apk kasib-arm32.apk kasib-setup.exe; do
+            if [ -f "$f" ]; then
+              ssh server "cat > '$DIR/$f.part' && mv '$DIR/$f.part' '$DIR/$f'" < "$f"
+              echo "### $f is on kasib.af/download/$f ($(du -h "$f" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          # the installer of the earlier desktop app is replaced by kasib-setup.exe
+          ssh server "rm -f '$DIR/kasib.msi'"
           ssh server "ls -l '$DIR'"
-          echo "### kasib.apk is on kasib.af/download/kasib.apk ($(du -h kasib.apk | cut -f1))" >> "$GITHUB_STEP_SUMMARY"

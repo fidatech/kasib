@@ -20,3 +20,16 @@ Route::prefix('v1')->middleware([ApiAuth::class, 'throttle:120,1'])->group(funct
     Route::get('papers/{reference}', [Api::class, 'paper'])->where('reference', '[^/]+');
     Route::post('papers/{reference}/cancel', [Api::class, 'cancel'])->where('reference', '[^/]+');
 });
+
+/*
+| The phone and computer apps: they sign in once, keep a copy of the books, and sync.
+*/
+Route::prefix('app')->group(function () {
+    Route::post('login', [\App\Http\Controllers\Api\AppSyncController::class, 'login'])->middleware('throttle:20,1');
+    Route::middleware([\App\Http\Middleware\AppDeviceAuth::class, 'throttle:60,1'])->group(function () {
+        Route::get('pull', [\App\Http\Controllers\Api\AppSyncController::class, 'pull']);
+        Route::post('push', [\App\Http\Controllers\Api\AppSyncController::class, 'push']);
+        Route::post('logout', [\App\Http\Controllers\Api\AppSyncController::class, 'logout']);
+        Route::post('conflicts/{id}', [\App\Http\Controllers\Api\AppSyncController::class, 'resolve'])->whereNumber('id');
+    });
+});
