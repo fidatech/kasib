@@ -158,7 +158,7 @@ jobs:
       - name: Send the files
         if: env.ACTION == 'deploy'
         run: |
-          tar czf /tmp/release.tgz --exclude=./.git --exclude=./.github --exclude=./.env --exclude=./.env.example --exclude=./tests --exclude=./phpunit.xml \
+          tar czf /tmp/release.tgz --exclude=./.git --exclude=./.github --exclude=./apps --exclude=./.env --exclude=./.env.example --exclude=./tests --exclude=./phpunit.xml \
             --exclude=./storage --exclude='./bootstrap/cache/*.php' --exclude=./public/storage --exclude=./node_modules .
           ls -lh /tmp/release.tgz | awk '{print "Packed: " $5}'
           ssh server 'cat > "$HOME/kasib-release.tgz"' < /tmp/release.tgz

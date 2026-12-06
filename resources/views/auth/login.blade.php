@@ -30,11 +30,15 @@
             @enderror
         </div>
         <div class="form-check mb-4">
-            <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
+            <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1" @checked(in_app())>
             <label class="form-check-label small" for="remember">{{ __('app.auth.remember') }}</label>
         </div>
         <button type="submit" class="btn btn-gradient btn-lg w-100">{{ __('app.auth.submit') }} <x-icon name="arrow-right" class="ms-1" /></button>
     </form>
+    @if (in_app())
+        {{-- the app opens this business by itself; from here it can go to another one --}}
+        <p class="text-center mt-3 mb-0"><a href="{{ (request()->isSecure() ? 'https://' : 'http://').config('tenancy.central_domains')[0] }}/app?switch=1">{{ __('Another business') }}</a></p>
+    @endif
     <form method="POST" action="{{ route('preferences.locale') }}" class="auth-languages">
         @csrf
         @foreach (config('app.locales') as $code => $language)

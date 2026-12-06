@@ -28,3 +28,14 @@ Thumbs.db
 
 # databases of Sarafis when the system runs on SQLite
 /storage/tenants
+
+# the apps: what their builds make, and the key that never goes into the repository
+/apps/desktop/node_modules
+/apps/desktop/dist
+/apps/android/.gradle
+/apps/android/build
+/apps/android/app/build
+/apps/android/local.properties
+/apps/android/signing.properties
+*.jks
+*.keystore
