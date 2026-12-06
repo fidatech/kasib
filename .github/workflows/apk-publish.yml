@@ -2,10 +2,12 @@ name: apk-publish
 
 # Puts an APK that was signed outside GitHub (pushed to the branch apps-signed as kasib.apk)
 # on kasib.af for direct download, with the same SSH secrets as the deploy.
+# Starts when the file .github/publish-apk changes on development.
 
 on:
   push:
-    branches: [apps-signed]
+    branches: [development]
+    paths: ['.github/publish-apk']
   workflow_dispatch:
 
 jobs:

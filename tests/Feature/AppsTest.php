@@ -29,7 +29,7 @@ class AppsTest extends TestCase
 
         File::ensureDirectoryExists(storage_path('app/downloads'));
         File::put(storage_path('app/downloads/kasib.apk'), str_repeat('a', 2048));
-        $this->get('/')->assertOk()->assertSee('Get the app')->assertSee('Download for Android')->assertSee('/download/kasib.apk');
+        $this->get('/')->assertOk()->assertSee('Get the app')->assertSee('Download for Android')->assertSee('/download/kasib.apk')->assertSee('Installing the Android app without Google Play')->assertSee('<svg', false);
         $this->get('/download/kasib.apk')->assertOk()->assertHeader('Content-Type', 'application/vnd.android.package-archive');
         File::deleteDirectory(storage_path('app/downloads'));
     }

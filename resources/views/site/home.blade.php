@@ -217,9 +217,23 @@
                 @if ($apps['play'])<a class="ks-store" href="{{ $apps['play'] }}" target="_blank" rel="noopener"><x-icon name="google-play" /><span>{{ __('Get it on Google Play') }}</span></a>@endif
                 @if ($apps['store'])<a class="ks-store" href="{{ $apps['store'] }}" target="_blank" rel="noopener"><x-icon name="windows" /><span>{{ __('Get it from Microsoft') }}</span></a>@endif
                 @foreach ($apps['files'] as $file)
-                    <a class="ks-store ks-store-file" href="{{ $file['url'] }}" download><x-icon name="download" /><span>{{ __('Download for :what', ['what' => $file['label']]) }}<small>{{ $file['size'] }}</small></span></a>
+                    <a class="ks-store ks-store-file" href="{{ $file['url'] }}" download><x-icon name="download" /><span>{{ __('Download for :what', ['what' => __($file['label'])]) }}<small>{{ $file['size'] }}</small></span></a>
                 @endforeach
             </div>
+            @if (isset($apps['files']['kasib.apk']))
+                <div class="ks-apk-help">
+                    <div class="ks-apk-qr">{!! \App\Support\QrCode::svg($apps['files']['kasib.apk']['url'], 132) !!}<span>{{ __('Scan with the phone to download') }}</span></div>
+                    <div>
+                        <strong>{{ __('Installing the Android app without Google Play') }}</strong>
+                        <ol>
+                            <li>{{ __('Open kasib.af in Chrome on the phone and tap Download for Android, or scan the code.') }}</li>
+                            <li>{{ __('Open the downloaded kasib.apk. If the phone asks, allow Chrome to install apps (Settings, then Install unknown apps).') }}</li>
+                            <li>{{ __('Tap Install, then Open. Type the address of your business and sign in.') }}</li>
+                        </ol>
+                        <p>{{ __('If Google Play Protect warns about an unknown app, tap More details, then Install anyway. The file comes from Kasib itself.') }}</p>
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 </section>

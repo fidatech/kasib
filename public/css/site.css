@@ -325,3 +325,11 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 
 .ks-privacy h2{font-size:1.25rem;font-weight:800;color:#0f4c3a;margin:2rem 0 .75rem}.ks-privacy ul{padding-inline-start:1.25rem}.ks-privacy li{margin-bottom:.5rem;line-height:1.8}
 .ks-app-by a{color:inherit;text-decoration:underline}
+
+.ks-apk-help{flex:1 1 100%;display:flex;gap:24px;align-items:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px 22px;position:relative}
+.ks-apk-help strong{display:block;font-size:18px;margin-bottom:8px}
+.ks-apk-help ol{margin:0 0 8px;padding-inline-start:20px;color:#e3efe9;line-height:1.8}
+.ks-apk-help p{margin:0;color:#c7ddd3;font-size:14px}
+.ks-apk-qr{flex:0 0 auto;text-align:center;font-size:12px;color:#c7ddd3}
+.ks-apk-qr svg{display:block;border-radius:10px;margin-bottom:6px}
+@media (max-width:760px){.ks-apk-help{flex-direction:column;align-items:stretch}.ks-apk-qr{display:none}}
