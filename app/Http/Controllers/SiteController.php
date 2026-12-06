@@ -105,6 +105,12 @@ class SiteController extends Controller
         }
     }
 
+    /** The privacy policy of the website and the apps. */
+    public function privacy(): View
+    {
+        return view('site.privacy', ['company' => SettingsController::company()]);
+    }
+
     /** The first screen of the apps: the address of the business, and nothing else to read. */
     public function app(): View
     {

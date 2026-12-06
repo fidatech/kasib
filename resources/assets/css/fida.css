@@ -1353,6 +1353,12 @@ div.dt-container .dt-layout-table > .dt-layout-cell, div.dt-container .dt-layout
         opacity: 0; transition: opacity .2s; pointer-events: none;
     }
     body.is-scrolled .appbar-title, body.no-large-title .appbar-title { opacity: 1; }
+    /* narrow phones: the title in the bar needs the room of the language button, which steps aside while the title shows */
+    @media (max-width: 430px) {
+        .topbar-lang { transition: opacity .2s; }
+        body.is-scrolled .topbar-lang, body.no-large-title .topbar-lang { opacity: 0; pointer-events: none; width: 0; padding: 0; overflow: hidden; }
+        .appbar-title { left: auto; inset-inline-start: 96px; transform: none; max-width: calc(100% - 96px - 150px); }
+    }
     .topbar-right { gap: 2px !important; }
     .topbar-pill, .topbar-btn, .topbar-divider, #fullscreenToggle, #themeToggle, .topbar-icon.is-primary, .topbar-branch { display: none !important; }
     .topbar-search { width: 44px !important; height: 44px !important; border: 0 !important; background: transparent !important; color: var(--text) !important; font-size: 17px; }
