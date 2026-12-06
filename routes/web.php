@@ -104,6 +104,7 @@ Route::middleware('central')->name('site.')->group(function () {
     // the first screen of the Android and desktop apps, and the files of the apps
     Route::get('app', [\App\Http\Controllers\SiteController::class, 'app'])->name('app');
     Route::get('privacy', [\App\Http\Controllers\SiteController::class, 'privacy'])->name('privacy');
+    Route::get('terms', [\App\Http\Controllers\SiteController::class, 'terms'])->name('terms');
     Route::get('download/{file}', [\App\Http\Controllers\SiteController::class, 'download'])->name('download')->where('file', 'kasib\.apk|kasib-setup\.exe|kasib\.msi');
 });
 
