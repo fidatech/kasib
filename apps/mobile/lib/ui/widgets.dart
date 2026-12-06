@@ -234,7 +234,7 @@ class AmountField extends StatelessWidget {
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩.,٫٬]'))],
         textDirection: TextDirection.ltr,
         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        decoration: InputDecoration(labelText: label, suffixText: suffix),
+        decoration: InputDecoration(labelText: label, suffix: suffix == null ? null : Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(suffix!, style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 14)))),
         onChanged: onChanged,
         validator: validator ?? (v) => (parseScaled(v, places) ?? 0) > 0 ? null : tr('bad_amount'),
       );
