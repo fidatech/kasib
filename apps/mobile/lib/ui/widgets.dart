@@ -427,7 +427,8 @@ class FormPage extends StatelessWidget {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Center(
+            child: Align(
+              heightFactor: 1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: FilledButton.icon(onPressed: saving ? null : onSave, icon: const Icon(Icons.check), label: Text(saveLabel ?? tr('save'))),
