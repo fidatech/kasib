@@ -53,4 +53,14 @@ class AppsTest extends TestCase
         $this->get('/login')->assertOk()->assertDontSee('Another business');
         $this->withHeader('User-Agent', self::ANDROID)->get('/login')->assertOk()->assertSee('Another business')->assertSee('/app?switch=1', false);
     }
+
+    public function test_the_privacy_policy_of_the_website_and_the_apps_is_public_in_the_three_languages(): void
+    {
+        $this->central();
+        $this->get('/privacy')->assertOk()->assertSee('Privacy policy')->assertSee('id="delete"', false)->assertSee('We do not sell');
+        $this->get('/')->assertOk()->assertSee('/privacy');
+        $this->get('/app')->assertOk()->assertSee('/privacy');
+        $this->withSession(['locale' => 'fa'])->get('/privacy')->assertOk()->assertSee('پالیسی حریم خصوصی');
+        $this->withSession(['locale' => 'ps'])->get('/privacy')->assertOk()->assertSee('د محرمیت تګلاره');
+    }
 }

@@ -38,6 +38,7 @@
     @if (in_app())
         {{-- the app opens this business by itself; from here it can go to another one --}}
         <p class="text-center mt-3 mb-0"><a href="{{ (request()->isSecure() ? 'https://' : 'http://').config('tenancy.central_domains')[0] }}/app?switch=1">{{ __('Another business') }}</a></p>
+        <p class="text-center mt-2 mb-0 small"><a class="text-muted" href="{{ (request()->isSecure() ? 'https://' : 'http://').config('tenancy.central_domains')[0] }}/privacy">{{ __('Privacy policy') }}</a></p>
     @endif
     <form method="POST" action="{{ route('preferences.locale') }}" class="auth-languages">
         @csrf

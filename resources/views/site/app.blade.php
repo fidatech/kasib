@@ -30,7 +30,7 @@
             @endforeach
         </form>
     </div>
-    <p class="ks-app-by">{{ __(':name is made by Fida Technologies, Kabul.', ['name' => __(config('app.name'))]) }}</p>
+    <p class="ks-app-by">{{ __(':name is made by Fida Technologies, Kabul.', ['name' => __(config('app.name'))]) }} · <a href="{{ route('site.privacy') }}">{{ __('Privacy policy') }}</a></p>
 </main>
 </body>
 </html>

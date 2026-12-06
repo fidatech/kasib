@@ -322,3 +322,6 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-store small{display:block;font-weight:500;font-size:12px;color:#c7ddd3}
 .ks-store-file{background:rgba(255,255,255,.1)}
 @media (max-width:760px){.ks-apps-box{padding:28px 22px}.ks-apps-text h2{font-size:26px}.ks-store{flex:1 1 100%;justify-content:center}}
+
+.ks-privacy h2{font-size:1.25rem;font-weight:800;color:#0f4c3a;margin:2rem 0 .75rem}.ks-privacy ul{padding-inline-start:1.25rem}.ks-privacy li{margin-bottom:.5rem;line-height:1.8}
+.ks-app-by a{color:inherit;text-decoration:underline}
