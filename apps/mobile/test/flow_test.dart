@@ -12,6 +12,7 @@ import 'package:kasib/core/db.dart';
 import 'package:kasib/core/store.dart';
 import 'package:kasib/core/strings.dart';
 import 'package:kasib/main.dart';
+import 'package:kasib/ui/widgets.dart';
 
 final host = Platform.environment['KASIB_TEST_HOST'];
 
@@ -101,8 +102,10 @@ void main() {
     await snap('record');
     await tester.tap(find.text(tr('money_in')).last);
     await settle();
-    await tester.tap(find.text(tr('party')).first);
+    await snap('money-in-empty');
+    await tester.tap(find.byType(PickField).first);
     await settle();
+    await snap('pick-party');
     final target = customers.first;
     await tester.tap(find.text(target.name).last);
     await settle();
