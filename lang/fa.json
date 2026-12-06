@@ -3483,5 +3483,6 @@
     "Open kasib.af in Chrome on the phone and tap Download for Android, or scan the code.": "در موبایل kasib.af را در کروم باز کنید و «دانلود برای اندروید» را بزنید، یا کد را اسکن کنید.",
     "Open the downloaded kasib.apk. If the phone asks, allow Chrome to install apps (Settings, then Install unknown apps).": "فایل kasib.apk دانلودشده را باز کنید. اگر موبایل پرسید، به کروم اجازه نصب اپ بدهید (تنظیمات، بعد نصب اپ‌های ناشناخته).",
     "Tap Install, then Open. Type the address of your business and sign in.": "«نصب» و بعد «باز کردن» را بزنید. آدرس کاروبار خود را بنویسید و وارد شوید.",
-    "If Google Play Protect warns about an unknown app, tap More details, then Install anyway. The file comes from Kasib itself.": "اگر Google Play Protect در مورد اپ ناشناخته هشدار داد، «جزئیات بیشتر» و بعد «به هر حال نصب کن» را بزنید. این فایل از خود کاسب است."
+    "If Google Play Protect warns about an unknown app, tap More details, then Install anyway. The file comes from Kasib itself.": "اگر Google Play Protect در مورد اپ ناشناخته هشدار داد، «جزئیات بیشتر» و بعد «به هر حال نصب کن» را بزنید. این فایل از خود کاسب است.",
+    "On Samsung phones, Auto Blocker stops apps from outside the Play Store: turn it off for a moment (Settings, Security and privacy, Auto Blocker), install Kasib, then turn it on again.": "در موبایل‌های سامسونگ، Auto Blocker اپ‌های بیرون از Play Store را متوقف می‌کند: آن را برای لحظه‌ای خاموش کنید (تنظیمات، امنیت و حریم خصوصی، Auto Blocker)، کاسب را نصب کنید، و بعد دوباره روشن کنید."
 }
