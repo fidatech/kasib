@@ -1,0 +1,36 @@
+name: apk-publish
+
+# Puts an APK that was signed outside GitHub (pushed to the branch apps-signed as kasib.apk)
+# on kasib.af for direct download, with the same SSH secrets as the deploy.
+
+on:
+  push:
+    branches: [apps-signed]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SSH_HOST: ${{ secrets.KASIB_SSH_HOST }}
+      SSH_USER: ${{ secrets.KASIB_SSH_USER }}
+      SSH_PORT: ${{ secrets.KASIB_SSH_PORT }}
+      SSH_KEY: ${{ secrets.KASIB_SSH_KEY }}
+      WANTED_PATH: ${{ secrets.KASIB_DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apps-signed
+      - name: Put kasib.apk on kasib.af
+        run: |
+          test -f kasib.apk
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          printf 'Host server\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  ConnectTimeout 20\n' "$SSH_HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+          DIR=$(ssh server "FOLDER='$WANTED_PATH'; FOLDER=\"\${FOLDER:-\$HOME/kasib}\"; mkdir -p \"\$FOLDER/storage/app/downloads\" && echo \"\$FOLDER/storage/app/downloads\"")
+          ssh server "cat > '$DIR/kasib.apk.part' && mv '$DIR/kasib.apk.part' '$DIR/kasib.apk'" < kasib.apk
+          ssh server "ls -l '$DIR'"
+          echo "### kasib.apk is on kasib.af/download/kasib.apk ($(du -h kasib.apk | cut -f1))" >> "$GITHUB_STEP_SUMMARY"

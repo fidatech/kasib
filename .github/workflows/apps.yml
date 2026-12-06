@@ -82,8 +82,8 @@ jobs:
       - name: Unsigned bundle to the branch apps-build
         if: steps.key.outputs.signed != 'yes'
         run: |
-          mkdir /tmp/b && cp out/kasib.aab /tmp/b/ && cd /tmp/b
-          git init -q -b apps-build && git add kasib.aab
+          mkdir /tmp/b && cp out/kasib.aab out/kasib-unsigned.apk /tmp/b/ && cd /tmp/b
+          git init -q -b apps-build && git add kasib.aab kasib-unsigned.apk
           git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Unsigned Android bundle $KASIB_VERSION_NAME"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apps-build
       - uses: actions/upload-artifact@v4
