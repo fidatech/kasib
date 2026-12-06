@@ -39,7 +39,18 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, bcmath, intl, pdo_sqlite, sqlite3, zip, dom, fileinfo
           coverage: none
-      - name: The server, with the demo business
+      - name: The program
+        working-directory: apps/windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ..\..\out | Out-Null
+          $n = 100 + [int]$env:GITHUB_RUN_NUMBER
+          dotnet publish Kasib.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=2.1.$n -o ..\..\out\app 2>&1 | Tee-Object ..\..\out\build.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "2.1.$n" | Out-File ..\..\out\version.txt
+          Get-ChildItem ..\..\out\app | Format-Table Name, Length
+      # Windows stops what a step started when the step ends: the server lives in the step that uses it
+      - name: Against the server with the demo business (the core, then a picture of every window)
         shell: pwsh
         run: |
           Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 demo.kasib.test"
@@ -49,32 +60,19 @@ jobs:
           New-Item -ItemType File -Force C:\kasib-central.sqlite | Out-Null
           php artisan migrate --force -q
           php artisan demo:refresh pro
-          Start-Process -FilePath php -ArgumentList "artisan","serve","--host=127.0.0.1","--port=8000" -RedirectStandardOutput C:\serve.log -RedirectStandardError C:\serve-err.log -WindowStyle Hidden
+          $server = Start-Process -FilePath php -ArgumentList "artisan","serve","--host=127.0.0.1","--port=8000" -RedirectStandardOutput C:\serve.log -RedirectStandardError C:\serve-err.log -WindowStyle Hidden -PassThru
           Start-Sleep -Seconds 4
           (Invoke-WebRequest -UseBasicParsing http://demo.kasib.test:8000/login).StatusCode
-      - name: The core against the server
-        working-directory: apps/windows
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force ..\..\out | Out-Null
+          Push-Location apps\windows
           dotnet run --project Kasib.Tests -c Release 2>&1 | Tee-Object ..\..\out\core-tests.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: The program
-        working-directory: apps/windows
-        shell: pwsh
-        run: |
-          $n = 100 + [int]$env:GITHUB_RUN_NUMBER
-          dotnet publish Kasib.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=2.1.$n -o ..\..\out\app 2>&1 | Tee-Object ..\..\out\build.txt
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          "2.1.$n" | Out-File ..\..\out\version.txt
-          Get-ChildItem ..\..\out\app | Format-Table Name, Length
-      - name: Pictures of every window
-        shell: pwsh
-        run: |
+          $core = $LASTEXITCODE
+          Pop-Location
           $p = Start-Process -FilePath out\app\Kasib.exe -ArgumentList "--shots","demo.kasib.test:8000","$PWD\out\shots" -PassThru
-          if (-not $p.WaitForExit(300000)) { $p.Kill(); "timed out" | Out-File out\shots\result.txt }
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); New-Item -ItemType Directory -Force out\shots | Out-Null; "timed out" | Out-File out\shots\result.txt }
           Get-Content out\shots\shots.log -ErrorAction SilentlyContinue
           Get-Content out\shots\result.txt -ErrorAction SilentlyContinue
+          Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+          if ($core -ne 0) { exit 1 }
       - name: Installer
         working-directory: apps/windows/installer
         shell: pwsh
