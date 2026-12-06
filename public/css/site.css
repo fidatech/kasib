@@ -32,11 +32,15 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-topbar{background:var(--ink);color:#f6efe2;text-align:center;font-size:15px;font-weight:600;padding:9px 16px}
 .ks-topbar a{color:var(--s) !important;font-weight:800;margin-inline-start:6px}
 .ks-header{position:sticky;top:0;z-index:30;background:rgba(246,239,226,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(15,76,58,.1)}
-.ks-header .ks-wrap{display:flex;align-items:center;gap:26px;padding-top:12px;padding-bottom:12px}
-.ks-brand img{height:44px;width:auto;display:block}
-.ks-nav{display:flex;gap:24px;font-size:16px;font-weight:700;color:#2c3d35}
+.ks-header .ks-wrap{display:flex;align-items:center;gap:20px;padding-top:10px;padding-bottom:10px;position:relative}
+.ks-brand{flex:none}.ks-brand img{height:40px;width:auto;display:block}
+.ks-nav{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700;color:#2c3d35;white-space:nowrap}
+.ks-nav>a{padding:8px 10px;border-radius:10px;transition:background .15s,color .15s}
+.ks-nav>a:hover{background:rgba(15,76,58,.07)}
+.ks-nav-more{display:none}
 .ks-nav a:hover{color:var(--g)}
-.ks-tools{margin-inline-start:auto;display:flex;align-items:center;gap:12px}
+.ks-tools{margin-inline-start:auto;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.ks-tools .ks-btn{padding-inline:20px;min-height:44px}
 .ks-langs{display:flex;gap:2px;background:#ebdfc6;border-radius:999px;padding:4px;margin:0}
 .ks-langs button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;color:#6a604b;padding:6px 13px;border-radius:999px;cursor:pointer}
 .ks-langs button.active{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
@@ -223,11 +227,13 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 /* the other site pages (register, status) keep their own styles: give them the paper background */
 .ks-site main .site-section,.ks-site main .site-hero{background:transparent}
 
-/* tablets and phones */
-@media (max-width:1080px){
+/* tablets and phones: the menu folds into a panel, which also carries sign in and the trial */
+@media (max-width:1180px){
   .ks-nav{display:none}
   .ks-menu-btn{display:inline-flex}
-  .ks-header.open .ks-nav{display:flex;flex-direction:column;position:absolute;top:100%;inset-inline:0;background:var(--paper);padding:16px 24px 22px;gap:14px;border-bottom:1px solid var(--line);box-shadow:0 20px 30px rgba(0,0,0,.08)}
+  .ks-header.open .ks-nav{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:100%;inset-inline:0;background:var(--paper);padding:10px 16px 18px;gap:2px;border-bottom:1px solid var(--line);box-shadow:0 20px 30px rgba(0,0,0,.1);font-size:17px;max-height:calc(100vh - 70px);overflow:auto}
+  .ks-header.open .ks-nav>a{padding:12px 12px;min-height:48px;display:flex;align-items:center}
+  .ks-header.open .ks-nav-app{color:var(--g)}
 }
 @media (max-width:760px){
   .ks-section{padding:64px 0}
@@ -243,9 +249,12 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
   .ks-chip-2{top:120px;inset-inline-end:0}
   .ks-blob{inset:40px 0 10px 0}
   .ks-tools .ks-signin,.ks-tools .ks-btn-green{display:none}
-  .ks-header .ks-wrap{gap:12px}
-  .ks-brand img{height:36px}
-  .ks-langs button{padding:6px 9px}
+  .ks-header.open .ks-nav-more{display:flex;gap:10px;align-items:center;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}
+  .ks-nav-more .ks-signin{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;border:2px solid var(--g);border-radius:999px}
+  .ks-nav-more .ks-btn{flex:1;justify-content:center;min-height:48px}
+  .ks-header .ks-wrap{gap:10px}
+  .ks-brand img{height:34px}
+  .ks-topbar{font-size:13px;padding-top:7px;padding-bottom:7px}
   .ks-vs{padding:28px 24px 0}
   .ks-cta-box{padding:0 26px}
   .ks-cta-text h2{font-size:32px}
@@ -335,3 +344,23 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 @media (max-width:760px){.ks-apk-help{flex-direction:column;align-items:stretch}.ks-apk-qr{display:none}}
 
 .ks-nav-app{display:inline-flex;align-items:center;gap:6px}.ks-nav-app .fi{font-size:.95em}
+
+/* the language picker: one button with the current language, a short list under it */
+.ks-lang{position:relative}
+.ks-lang-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid rgba(15,76,58,.18);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.ks-lang-btn:hover{border-color:var(--g)}
+.ks-lang-btn .fi{color:var(--g);font-size:16px}
+.ks-lang-btn .fi:last-child{font-size:11px;color:#6a604b;transition:transform .15s}
+.ks-lang-btn[aria-expanded=true] .fi:last-child{transform:rotate(180deg)}
+.ks-lang-list{position:absolute;top:calc(100% + 8px);inset-inline-end:0;min-width:170px;margin:0;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 36px rgba(20,38,31,.16);z-index:40}
+.ks-lang-list[hidden]{display:none}
+.ks-lang-list button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-align:start}
+.ks-lang-list button:hover,.ks-lang-list button:focus-visible{background:#f3ead7}
+.ks-lang-list button[aria-current]{color:var(--g)}
+.ks-lang-list .fi{color:var(--g)}
+.ks-menu-btn[aria-expanded=true] span{background:transparent}
+.ks-menu-btn[aria-expanded=true] span::before{top:0;transform:rotate(45deg);background:var(--ink)}
+.ks-menu-btn[aria-expanded=true] span::after{top:0;transform:rotate(-45deg);background:var(--ink)}
+.ks-menu-btn{border:1px solid rgba(15,76,58,.18)}
+.ks-site .ks-nav a:focus-visible,.ks-lang-btn:focus-visible,.ks-menu-btn:focus-visible,.ks-signin:focus-visible,.ks-lang-list button:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+@media (max-width:380px){.ks-lang-btn{padding:0 10px}.ks-lang-btn .fi:first-child{display:none}}
