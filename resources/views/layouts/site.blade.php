@@ -27,6 +27,8 @@
             <a href="{{ url('/') }}#pricing">{{ __('Prices') }}</a>
             @if (\App\Services\Demo::info())<a href="{{ url('/') }}#demo">{{ __('Demo') }}</a>@endif
             <a href="{{ url('/') }}#faq">{{ __('Questions') }}</a>
+            @php($ksApps = \App\Http\Controllers\SiteController::downloads())
+            @if ($ksApps['play'] || $ksApps['store'] || $ksApps['files'])<a href="{{ url('/') }}#apps" class="ks-nav-app"><x-icon name="download" /> {{ __('Download') }}</a>@endif
         </nav>
         <div class="ks-tools">
             <form method="POST" action="{{ route('preferences.locale') }}" class="ks-langs">
@@ -59,6 +61,7 @@
                 <p><a href="{{ url('/') }}#answers">{{ __('Features') }}</a></p>
                 <p><a href="{{ url('/') }}#pricing">{{ __('Prices') }}</a></p>
                 <p><a href="{{ url('/') }}#faq">{{ __('Questions') }}</a></p>
+                <p><a href="{{ url('/') }}#apps">{{ __('Get the app') }}</a></p>
             </div>
             <div>
                 <strong>{{ __('Links') }}</strong>

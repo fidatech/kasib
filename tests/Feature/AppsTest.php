@@ -25,11 +25,11 @@ class AppsTest extends TestCase
         File::deleteDirectory(storage_path('app/downloads'));
         $this->get('/download/kasib.apk')->assertNotFound();
         $this->get('/download/other.exe')->assertNotFound();
-        $this->get('/')->assertOk()->assertDontSee('Get the app');
+        $this->get('/')->assertOk()->assertDontSee('Get the app')->assertDontSee('ks-nav-app', false);
 
         File::ensureDirectoryExists(storage_path('app/downloads'));
         File::put(storage_path('app/downloads/kasib.apk'), str_repeat('a', 2048));
-        $this->get('/')->assertOk()->assertSee('Get the app')->assertSee('Download for Android')->assertSee('/download/kasib.apk')->assertSee('Installing the Android app without Google Play')->assertSee('<svg', false);
+        $this->get('/')->assertOk()->assertSee('Get the app')->assertSee('Download for Android')->assertSee('/download/kasib.apk')->assertSee('Installing the Android app without Google Play')->assertSee('<svg', false)->assertSee('ks-nav-app', false);
         $this->get('/download/kasib.apk')->assertOk()->assertHeader('Content-Type', 'application/vnd.android.package-archive');
         File::deleteDirectory(storage_path('app/downloads'));
     }
