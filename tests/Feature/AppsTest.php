@@ -59,6 +59,7 @@ class AppsTest extends TestCase
         $this->central();
         $this->get('/privacy')->assertOk()->assertSee('Privacy policy')->assertSee('id="delete"', false)->assertSee('We do not sell');
         $this->get('/')->assertOk()->assertSee('/privacy');
+        $this->get('/app')->assertOk()->assertSee('/privacy');
         $this->withSession(['locale' => 'fa'])->get('/privacy')->assertOk()->assertSee('پالیسی حریم خصوصی');
         $this->withSession(['locale' => 'ps'])->get('/privacy')->assertOk()->assertSee('د محرمیت تګلاره');
     }
