@@ -141,6 +141,9 @@ class Store extends ChangeNotifier {
   Timer? _timer;
   Timer? _soon;
 
+  /// Off in tests: no timers, the test syncs when it wants.
+  bool autoSync = true;
+
   // the lists, kept in memory
   List<Currency> currencies = [];
   Map<int, Currency> currencyById = {};
@@ -269,6 +272,7 @@ class Store extends ChangeNotifier {
 
   void startTimer() {
     _timer?.cancel();
+    if (!autoSync) return;
     _timer = Timer.periodic(const Duration(seconds: 45), (_) => sync());
     scheduleSync();
   }
@@ -276,6 +280,7 @@ class Store extends ChangeNotifier {
   /// A moment after something was recorded, so several quick papers travel together.
   void scheduleSync() {
     _soon?.cancel();
+    if (!autoSync) return;
     _soon = Timer(const Duration(milliseconds: 800), () => sync());
   }
 

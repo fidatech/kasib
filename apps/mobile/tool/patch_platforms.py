@@ -30,6 +30,13 @@ edit(gradle, [
     (re.compile(r'applicationId\s*=?\s*"[^"]+"'), 'applicationId = "af.kasib.app"' if gradle.endswith('kts') else 'applicationId "af.kasib.app"'),
     (re.compile(r'minSdk\s*=?\s*flutter\.minSdkVersion'), 'minSdk = 24' if gradle.endswith('kts') else 'minSdkVersion 24'),
 ])
+g = root / gradle
+text = g.read_text(encoding='utf-8')
+if 'useLegacyPackaging' not in text:
+    block = '\n    packaging {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }\n' if gradle.endswith('kts') else '\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging true\n        }\n    }\n'
+    text = re.sub(r'(android\s*\{)', lambda m: m.group(1) + block, text, count=1)
+    g.write_text(text, encoding='utf-8')
+
 edit('android/app/src/main/AndroidManifest.xml', [
     ('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application'),
     (re.compile(r'android:label="[^"]*"'), 'android:label="Kasib"'),
