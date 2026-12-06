@@ -101,6 +101,9 @@ Route::middleware('central')->name('site.')->group(function () {
     Route::post('register', [\App\Http\Controllers\SiteController::class, 'store'])->name('register.store')->middleware('throttle:10,60');
     Route::get('register/{token}', [\App\Http\Controllers\SiteController::class, 'status'])->name('status')->where('token', '[a-z0-9]{32}');
     Route::get('open', [\App\Http\Controllers\SiteController::class, 'open'])->name('open');
+    // the first screen of the Android and desktop apps, and the files of the apps
+    Route::get('app', [\App\Http\Controllers\SiteController::class, 'app'])->name('app');
+    Route::get('download/{file}', [\App\Http\Controllers\SiteController::class, 'download'])->name('download')->where('file', 'kasib\.apk|kasib-setup\.exe|kasib\.msi');
 });
 
 Route::middleware('central')->prefix('admin')->name('admin.')->group(function () {

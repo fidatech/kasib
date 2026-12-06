@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * The public website on the central address: what the system is, what it costs, and the form a
@@ -102,6 +103,36 @@ class SiteController extends Controller
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    /** The first screen of the apps: the address of the business, and nothing else to read. */
+    public function app(): View
+    {
+        return view('site.app', ['downloads' => self::downloads()]);
+    }
+
+    /** A file of the apps, put on the server by their build. */
+    public function download(string $file): BinaryFileResponse
+    {
+        $info = config('apps.files')[$file] ?? null;
+        $path = storage_path('app/downloads/'.$file);
+        abort_unless($info && is_file($path), 404);
+
+        return response()->download($path, $file, ['Content-Type' => $info['type'], 'Cache-Control' => 'no-cache']);
+    }
+
+    /** The apps a visitor can get: store pages that are live, and the files that are on the server. */
+    public static function downloads(): array
+    {
+        $files = [];
+        foreach (config('apps.files') as $name => $info) {
+            $path = storage_path('app/downloads/'.$name);
+            if (is_file($path)) {
+                $files[$name] = $info + ['size' => human_size(filesize($path)), 'url' => route('site.download', $name)];
+            }
+        }
+
+        return ['play' => config('apps.play'), 'store' => config('apps.microsoft_store'), 'files' => $files];
     }
 
     /** The applicant follows the request here: waiting, approved (with the address) or rejected (with the reason). */

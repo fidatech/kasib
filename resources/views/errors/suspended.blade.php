@@ -15,7 +15,9 @@
     @else
         <p>{{ __('This business is not active at the moment. Please contact Fida Technologies.') }}</p>
     @endif
-    @isset($pay)
+    @if (isset($pay) && in_store_app())
+        <p>{{ __('The subscription of the business is renewed by its owner with Fida Technologies.') }}</p>
+    @elseif (isset($pay))
         @if ($sent)
             <p style="padding:12px;border-radius:8px;background:#e7f6ec;color:#17603a">{{ __('We have it. The licence moves on as soon as the payment is checked.') }}</p>
         @else
@@ -33,7 +35,7 @@
                 </form>
             </div>
         @endif
-    @endisset
+    @endif
     @if (! empty($company))
         <p style="font-size:14px;opacity:.85"><strong>{{ $company['company_name'] }}</strong><br><span dir="ltr">{{ implode(' · ', array_filter([$company['company_phone'], $company['company_email'], $company['company_website']])) }}</span></p>
     @endif

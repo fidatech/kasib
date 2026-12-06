@@ -204,6 +204,27 @@
     </div>
 </section>
 
+@php($apps = \App\Http\Controllers\SiteController::downloads())
+@if ($apps['play'] || $apps['store'] || $apps['files'])
+<section class="ks-section ks-apps" id="apps" style="padding-top:0">
+    <div class="ks-wrap">
+        <div class="ks-apps-box ks-girih-light">
+            <div class="ks-apps-text">
+                <h2>{{ __('Get the app') }}</h2>
+                <p>{{ __('Kasib on your phone and your computer: Android and Windows.') }}</p>
+            </div>
+            <div class="ks-apps-buttons">
+                @if ($apps['play'])<a class="ks-store" href="{{ $apps['play'] }}" target="_blank" rel="noopener"><x-icon name="google-play" /><span>{{ __('Get it on Google Play') }}</span></a>@endif
+                @if ($apps['store'])<a class="ks-store" href="{{ $apps['store'] }}" target="_blank" rel="noopener"><x-icon name="windows" /><span>{{ __('Get it from Microsoft') }}</span></a>@endif
+                @foreach ($apps['files'] as $file)
+                    <a class="ks-store ks-store-file" href="{{ $file['url'] }}" download><x-icon name="download" /><span>{{ __('Download for :what', ['what' => $file['label']]) }}<small>{{ $file['size'] }}</small></span></a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</section>
+@endif
+
 <section class="ks-section" id="signin" style="padding-top:0">
     <div class="ks-wrap">
         <div class="ks-open">

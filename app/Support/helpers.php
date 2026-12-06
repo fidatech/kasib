@@ -196,3 +196,25 @@ if (! function_exists('human_size')) {
     }
 }
 
+
+if (! function_exists('in_app')) {
+    /** Is the page opened inside the Kasib app for Android or the desktop? Both add "KasibApp/<version>" to the browser name. */
+    function in_app(): bool
+    {
+        return str_contains((string) request()->userAgent(), 'KasibApp/');
+    }
+}
+
+if (! function_exists('in_store_app')) {
+    /**
+     * Inside the Android app from Google Play. Play does not allow an app to lead people to another way of paying
+     * for its subscription, so there the payment parts (HesabPay, "we paid", prices of plans) give way to a plain note.
+     * The desktop app (Microsoft Store allows its own payment) and the browser show everything as before.
+     */
+    function in_store_app(): bool
+    {
+        $agent = (string) request()->userAgent();
+
+        return str_contains($agent, 'KasibApp/') && str_contains($agent, 'Android');
+    }
+}

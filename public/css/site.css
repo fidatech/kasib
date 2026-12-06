@@ -293,3 +293,32 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
   .ks-cta-box img.ks-portrait{width:240px}
 }
 .ks-vs-book img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+
+/* the first screen of the apps */
+.ks-app-main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+.ks-app-card{width:100%;max-width:440px;background:#fff;border-radius:28px;padding:34px 26px;box-shadow:0 24px 60px rgba(20,38,31,.12);text-align:center}
+.ks-app-card img{height:54px;width:auto;margin:0 auto 18px;display:block}
+.ks-app-card h1{margin:0 0 8px;font-size:26px;font-weight:900}
+.ks-app-card>p{margin:0 0 22px;color:var(--mute);line-height:1.8;font-size:16px}
+.ks-app-address{display:flex;align-items:center;border:2px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px;background:#fff}
+.ks-app-address:focus-within{border-color:var(--g);box-shadow:0 0 0 4px rgba(15,76,58,.12)}
+.ks-app-address input{flex:1;min-width:0;border:0;outline:0;padding:0 16px;height:56px;font:600 18px "KsVazir",sans-serif;background:transparent}
+.ks-app-address span{padding:0 16px;color:#6b766f;font-size:16px;white-space:nowrap}
+.ks-app-new{margin:20px 0 0;font-size:15px;color:var(--mute)}
+.ks-app-new a{color:var(--g)!important;font-weight:800}
+.ks-app-langs{justify-content:center;margin:22px auto 0;width:max-content}
+.ks-app-langs button{min-height:40px;padding:6px 14px}
+.ks-app-by{margin:0;color:#6b766f;font-size:13px}
+.ks-site .ks-btn:focus-visible,.ks-langs button:focus-visible{outline:3px solid var(--s);outline-offset:3px}
+
+/* get the app */
+.ks-apps-box{position:relative;overflow:hidden;background-color:var(--g);color:#fff;border-radius:32px;padding:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.ks-apps-text h2{margin:0 0 6px;font-size:34px;font-weight:900}
+.ks-apps-text p{margin:0;color:#c7ddd3;font-size:17px}
+.ks-apps-buttons{display:flex;flex-wrap:wrap;gap:12px}
+.ks-store{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:10px 20px;border-radius:16px;background:#0b1b15;color:#fff!important;font-weight:800;font-size:16px;border:1px solid rgba(255,255,255,.18)}
+.ks-store:hover{background:#000}
+.ks-store .fi{font-size:24px}
+.ks-store small{display:block;font-weight:500;font-size:12px;color:#c7ddd3}
+.ks-store-file{background:rgba(255,255,255,.1)}
+@media (max-width:760px){.ks-apps-box{padding:28px 22px}.ks-apps-text h2{font-size:26px}.ks-store{flex:1 1 100%;justify-content:center}}
