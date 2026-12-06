@@ -35,6 +35,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -76,6 +78,14 @@ jobs:
           fi
           ls -lh out
           rm -f apps/android/upload.jks apps/android/signing.properties
+      # without the key on GitHub, the bundle goes to the branch apps-build to be signed elsewhere
+      - name: Unsigned bundle to the branch apps-build
+        if: steps.key.outputs.signed != 'yes'
+        run: |
+          mkdir /tmp/b && cp out/kasib.aab /tmp/b/ && cd /tmp/b
+          git init -q -b apps-build && git add kasib.aab
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Unsigned Android bundle $KASIB_VERSION_NAME"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apps-build
       - uses: actions/upload-artifact@v4
         with:
           name: android
