@@ -18,28 +18,37 @@
     <div class="ks-topbar">{{ __('Try it free for :days days, nothing to pay up front.', ['days' => $trial]) }}<a href="{{ route('site.register') }}">{{ __('Start now') }} {{ text_dir() === 'rtl' ? '←' : '→' }}</a></div>
 @endif
 <header class="ks-header" id="ks-header">
+    @php($ksApps = \App\Http\Controllers\SiteController::downloads())
+    @php($ksLocales = config('app.locales'))
+    @php($ksLocale = app()->getLocale())
     <div class="ks-wrap">
         <a href="{{ url('/') }}" class="ks-brand" aria-label="{{ config('app.name') }}"><x-brand-wordmark :height="44" /></a>
-        <nav class="ks-nav" aria-label="{{ __('Main menu') }}">
+        <nav class="ks-nav" id="ks-nav" aria-label="{{ __('Main menu') }}">
             <a href="{{ url('/') }}#answers">{{ __('Features') }}</a>
             <a href="{{ url('/') }}#who">{{ __('Who it is for') }}</a>
             <a href="{{ url('/') }}#how">{{ __('How to start') }}</a>
             <a href="{{ url('/') }}#pricing">{{ __('Prices') }}</a>
             @if (\App\Services\Demo::info())<a href="{{ url('/') }}#demo">{{ __('Demo') }}</a>@endif
             <a href="{{ url('/') }}#faq">{{ __('Questions') }}</a>
-            @php($ksApps = \App\Http\Controllers\SiteController::downloads())
             @if ($ksApps['play'] || $ksApps['store'] || $ksApps['files'])<a href="{{ url('/') }}#apps" class="ks-nav-app"><x-icon name="download" /> {{ __('Download') }}</a>@endif
+            <div class="ks-nav-more">
+                <a class="ks-signin" href="{{ url('/') }}#signin">{{ __('Sign in') }}</a>
+                <a class="ks-btn ks-btn-green" href="{{ route('site.register') }}">{{ ($trial ?? null) ? __('Free trial') : __('Register your business') }}</a>
+            </div>
         </nav>
         <div class="ks-tools">
-            <form method="POST" action="{{ route('preferences.locale') }}" class="ks-langs">
-                @csrf
-                @foreach (config('app.locales') as $code => $language)
-                    <button type="submit" name="locale" value="{{ $code }}" lang="{{ $code }}" class="{{ app()->getLocale() === $code ? 'active' : '' }}">{{ $code === 'en' ? 'EN' : $language }}</button>
-                @endforeach
-            </form>
+            <div class="ks-lang">
+                <button type="button" class="ks-lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ks-lang-list" aria-label="{{ __('Language') }}: {{ $ksLocales[$ksLocale] ?? $ksLocale }}"><x-icon name="globe" /><span lang="{{ $ksLocale }}">{{ $ksLocales[$ksLocale] ?? $ksLocale }}</span><x-icon name="chevron-down" /></button>
+                <form method="POST" action="{{ route('preferences.locale') }}" class="ks-lang-list" id="ks-lang-list" hidden>
+                    @csrf
+                    @foreach ($ksLocales as $code => $language)
+                        <button type="submit" name="locale" value="{{ $code }}" lang="{{ $code }}" @if ($ksLocale === $code) aria-current="true" @endif>{{ $language }}@if ($ksLocale === $code)<x-icon name="check" />@endif</button>
+                    @endforeach
+                </form>
+            </div>
             <a class="ks-signin" href="{{ url('/') }}#signin">{{ __('Sign in') }}</a>
             <a class="ks-btn ks-btn-green" href="{{ route('site.register') }}">{{ ($trial ?? null) ? __('Free trial') : __('Register your business') }}</a>
-            <button type="button" class="ks-menu-btn" aria-label="{{ __('Main menu') }}" aria-controls="ks-header" onclick="document.getElementById('ks-header').classList.toggle('open')"><span></span></button>
+            <button type="button" class="ks-menu-btn" aria-label="{{ __('Main menu') }}" aria-controls="ks-nav" aria-expanded="false"><span></span></button>
         </div>
     </div>
 </header>
@@ -83,6 +92,16 @@
         </div>
     </div>
 </footer>
-<script>(function(){var h=document.getElementById('ks-header');if(!h)return;function f(){h.classList.toggle('scrolled',window.scrollY>40)}f();window.addEventListener('scroll',f,{passive:true});h.querySelectorAll('.ks-nav a').forEach(function(a){a.addEventListener('click',function(){h.classList.remove('open')})})})();</script>
+<script>(function(){var h=document.getElementById('ks-header');if(!h)return;var mb=h.querySelector('.ks-menu-btn'),lb=h.querySelector('.ks-lang-btn'),ll=document.getElementById('ks-lang-list');
+function f(){h.classList.toggle('scrolled',window.scrollY>40)}f();window.addEventListener('scroll',f,{passive:true});
+function menu(o){h.classList.toggle('open',o);mb.setAttribute('aria-expanded',o?'true':'false')}
+function lang(o,focus){ll.hidden=!o;lb.setAttribute('aria-expanded',o?'true':'false');if(o&&focus){var c=ll.querySelector('[aria-current]')||ll.querySelector('button');c&&c.focus()}}
+mb.addEventListener('click',function(){menu(!h.classList.contains('open'));lang(false)});
+lb.addEventListener('click',function(e){lang(ll.hidden,e.detail===0)});
+lb.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();lang(true,true)}});
+ll.addEventListener('keydown',function(e){var b=[].slice.call(ll.querySelectorAll('button')),i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();b[(i+(e.key==='ArrowDown'?1:b.length-1))%b.length].focus()}});
+document.addEventListener('click',function(e){if(!e.target.closest('.ks-lang'))lang(false);if(!e.target.closest('.ks-header'))menu(false)});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(!ll.hidden){lang(false);lb.focus()}else if(h.classList.contains('open')){menu(false);mb.focus()}});
+h.querySelectorAll('.ks-nav a').forEach(function(a){a.addEventListener('click',function(){menu(false)})})})();</script>
 </body>
 </html>
