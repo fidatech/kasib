@@ -39,3 +39,13 @@ Thumbs.db
 /apps/android/signing.properties
 *.jks
 *.keystore
+
+# the Flutter app: generated on the build machine
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/android/
+apps/mobile/windows/
+apps/mobile/.metadata
+apps/mobile/pubspec.lock
+apps/mobile/installer/out/
+apps/mobile/out/

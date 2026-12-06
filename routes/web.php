@@ -259,6 +259,9 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         Route::get('sessions', [SessionController::class, 'index'])->name('sessions.index');
         Route::post('sessions/others', [SessionController::class, 'others'])->name('sessions.others');
         Route::delete('sessions/{id}', [SessionController::class, 'destroy'])->name('sessions.destroy')->whereNumber('id');
+        Route::get('app-devices', [\App\Http\Controllers\AppDeviceController::class, 'index'])->name('sync-conflicts.index');
+        Route::delete('app-devices/{id}', [\App\Http\Controllers\AppDeviceController::class, 'destroy'])->name('app-devices.destroy')->whereNumber('id');
+        Route::post('app-devices/conflicts/{id}', [\App\Http\Controllers\AppDeviceController::class, 'resolve'])->name('sync-conflicts.resolve')->whereNumber('id');
         Route::get('two-step', [TwoStepController::class, 'show'])->name('two-step.show');
         Route::post('two-step', [TwoStepController::class, 'start'])->name('two-step.start');
         Route::post('two-step/confirm', [TwoStepController::class, 'confirm'])->name('two-step.confirm')->middleware('throttle:10,1');
