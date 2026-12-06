@@ -1,0 +1,100 @@
+name: windows
+
+# Kasib for Windows (apps/windows, C# WinForms): the books on the computer, offline, synced with
+# the business through /api/app. On a Windows machine: the server with the demo business, the tests
+# of the core against it, the program (self-contained, no .NET to install), a picture of every
+# window in the three languages, and the installer. Everything goes to the branch windows-build.
+
+on:
+  push:
+    branches: [development]
+    paths: ['apps/windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: kasib-windows
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: C:\kasib-central.sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      CENTRAL_DOMAINS: localhost,127.0.0.1
+      DEMO_TRANSACTIONS: '300'
+      KASIB_TEST_HOST: demo.kasib.test:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, bcmath, intl, pdo_sqlite, sqlite3, zip, dom, fileinfo
+          coverage: none
+      - name: The server, with the demo business
+        shell: pwsh
+        run: |
+          Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 demo.kasib.test"
+          composer install --no-interaction --prefer-dist --no-progress -q
+          Copy-Item .env.example .env
+          php artisan key:generate -q
+          New-Item -ItemType File -Force C:\kasib-central.sqlite | Out-Null
+          php artisan migrate --force -q
+          php artisan demo:refresh pro
+          Start-Process -FilePath php -ArgumentList "artisan","serve","--host=127.0.0.1","--port=8000" -RedirectStandardOutput C:\serve.log -RedirectStandardError C:\serve-err.log -WindowStyle Hidden
+          Start-Sleep -Seconds 4
+          (Invoke-WebRequest -UseBasicParsing http://demo.kasib.test:8000/login).StatusCode
+      - name: The core against the server
+        working-directory: apps/windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ..\..\out | Out-Null
+          dotnet run --project Kasib.Tests -c Release 2>&1 | Tee-Object ..\..\out\core-tests.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: The program
+        working-directory: apps/windows
+        shell: pwsh
+        run: |
+          $n = 100 + [int]$env:GITHUB_RUN_NUMBER
+          dotnet publish Kasib.Desktop -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:Version=2.1.$n -o ..\..\out\app 2>&1 | Tee-Object ..\..\out\build.txt
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "2.1.$n" | Out-File ..\..\out\version.txt
+          Get-ChildItem ..\..\out\app | Format-Table Name, Length
+      - name: Pictures of every window
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath out\app\Kasib.exe -ArgumentList "--shots","demo.kasib.test:8000","$PWD\out\shots" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); "timed out" | Out-File out\shots\result.txt }
+          Get-Content out\shots\shots.log -ErrorAction SilentlyContinue
+          Get-Content out\shots\result.txt -ErrorAction SilentlyContinue
+      - name: Installer
+        working-directory: apps/windows/installer
+        shell: pwsh
+        run: |
+          $env:KASIB_VERSION = (Get-Content ..\..\..\out\version.txt).Trim()
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc kasib.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: To the branch windows-build
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/wb && cd /tmp/wb
+          cp "$GITHUB_WORKSPACE"/out/*.txt . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/out/kasib-setup.exe . 2>/dev/null || true
+          mkdir -p shots && cp "$GITHUB_WORKSPACE"/out/shots/* shots/ 2>/dev/null || true
+          cp /c/serve-err.log serve.txt 2>/dev/null || true
+          tail -c 20000 "$GITHUB_WORKSPACE"/storage/logs/laravel.log > laravel.txt 2>/dev/null || true
+          echo "run=${{ github.run_id }} status=${{ job.status }}" > result.txt
+          git init -q -b windows-build && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Kasib for Windows build ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" windows-build
