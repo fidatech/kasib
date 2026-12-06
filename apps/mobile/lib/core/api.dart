@@ -38,7 +38,8 @@ class Api {
   }
 
   Uri _uri(String path, [Map<String, String>? query]) {
-    final local = host.startsWith('localhost') || host.startsWith('127.') || host.startsWith('10.0.2.2') || host.endsWith('.test');
+    final name = host.split(':').first;
+    final local = name == 'localhost' || name.startsWith('127.') || name == '10.0.2.2' || name.endsWith('.test');
     return Uri(scheme: local ? 'http' : 'https', host: host.split(':').first, port: host.contains(':') ? int.parse(host.split(':').last) : null, path: '/api/app/$path', queryParameters: query);
   }
 
