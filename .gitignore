@@ -49,3 +49,5 @@ apps/mobile/.metadata
 apps/mobile/pubspec.lock
 apps/mobile/installer/out/
 apps/mobile/out/
+apps/windows/**/bin/
+apps/windows/**/obj/
