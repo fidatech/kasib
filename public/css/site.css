@@ -333,3 +333,5 @@ html[dir] body.ks-site{font-family:"KsVazir","Segoe UI",Tahoma,system-ui,sans-se
 .ks-apk-qr{flex:0 0 auto;text-align:center;font-size:12px;color:#c7ddd3}
 .ks-apk-qr svg{display:block;border-radius:10px;margin-bottom:6px}
 @media (max-width:760px){.ks-apk-help{flex-direction:column;align-items:stretch}.ks-apk-qr{display:none}}
+
+.ks-nav-app{display:inline-flex;align-items:center;gap:6px}.ks-nav-app .fi{font-size:.95em}
