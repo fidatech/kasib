@@ -26,7 +26,7 @@ Route::prefix('v1')->middleware([ApiAuth::class, 'throttle:120,1'])->group(funct
 */
 Route::prefix('app')->group(function () {
     Route::post('login', [\App\Http\Controllers\Api\AppSyncController::class, 'login'])->middleware('throttle:20,1');
-    Route::middleware([\App\Http\Middleware\AppDeviceAuth::class, 'throttle:60,1'])->group(function () {
+    Route::middleware([\App\Http\Middleware\CompressResponse::class, \App\Http\Middleware\AppDeviceAuth::class, 'throttle:60,1'])->group(function () {
         Route::get('pull', [\App\Http\Controllers\Api\AppSyncController::class, 'pull']);
         Route::post('push', [\App\Http\Controllers\Api\AppSyncController::class, 'push']);
         Route::post('logout', [\App\Http\Controllers\Api\AppSyncController::class, 'logout']);

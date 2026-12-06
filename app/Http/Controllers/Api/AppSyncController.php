@@ -14,7 +14,6 @@ use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Item;
 use App\Models\ItemStock;
-use App\Models\JournalLine;
 use App\Models\Party;
 use App\Models\Unit;
 use App\Models\User;
@@ -23,7 +22,6 @@ use App\Models\Warehouse;
 use App\Services\Accounts;
 use App\Services\AppSync;
 use App\Services\Billing;
-use App\Services\Ledger;
 use App\Support\Num;
 use App\Support\Totp;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +47,9 @@ class AppSyncController extends Controller
 {
     /** How far back the first pull brings the lines of the books; older ones are summed into an opening. */
     public const MONTHS = 12;
+
+    /** About how many lines of the books the first pull brings. */
+    public const LINES = 20000;
 
     public function login(Request $request): JsonResponse
     {
@@ -127,36 +128,45 @@ class AppSyncController extends Controller
 
         $balances = DB::table('account_balances')->whereIn('account_id', $accountIds)->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))->get(['account_id', 'balance']);
 
-        // the lines of the books: the new ones, and those whose entry was voided since
-        $lineQuery = JournalLine::query()->join('journal_entries as e', 'e.id', '=', 'journal_lines.journal_entry_id')
+        // the first pull brings the latest stretch of the books (at most twelve months and about
+        // twenty thousand lines); what is older is summed into an opening balance per account
+        if ($full) {
+            $cut = DB::table('journal_lines')->whereIn('account_id', $accountIds)->where('is_void', false)
+                ->orderByDesc('date')->orderByDesc('id')->skip(self::LINES)->value('date');
+            if ($cut && substr((string) $cut, 0, 10) > $from) {
+                $from = substr((string) $cut, 0, 10);
+            }
+        }
+
+        $lineQuery = DB::table('journal_lines')->join('journal_entries as e', 'e.id', '=', 'journal_lines.journal_entry_id')
             ->whereIn('journal_lines.account_id', $accountIds)
             ->select(['journal_lines.id', 'journal_lines.account_id', 'journal_lines.date', 'journal_lines.debit', 'journal_lines.credit', 'journal_lines.memo', 'journal_lines.is_void',
                 'e.number', 'e.type', 'e.description', 'e.source_type', 'e.source_id']);
         if ($full) {
-            $lineQuery->whereDayOf('journal_lines.date', '>=', $from);
+            $lineQuery->where('journal_lines.date', '>=', $from);
         } else {
             $lineQuery->where(fn ($q) => $q->where('journal_lines.id', '>', $lastLine)->orWhere('e.created_at', '>=', $since)->orWhere('e.updated_at', '>=', $since));
         }
-        $lines = $lineQuery->orderBy('journal_lines.id')->limit(50000)->get();
+        $lines = $lineQuery->orderByDesc('journal_lines.id')->limit(self::LINES * 2)->get()->reverse()->values();
 
         $openings = [];
         if ($full) {
-            foreach ($accountIds as $id) {
-                $value = Ledger::balanceOn((int) $id, $from, true);
-                if (! Num::isZero($value)) {
-                    $openings[] = ['account_id' => (int) $id, 'balance' => Num::money($value)];
+            foreach (DB::table('journal_lines')->whereIn('account_id', $accountIds)->where('is_void', false)->where('date', '<', $from)
+                ->groupBy('account_id')->selectRaw('account_id, SUM(debit) - SUM(credit) AS balance')->get() as $row) {
+                if (! Num::isZero((string) $row->balance)) {
+                    $openings[] = ['account_id' => (int) $row->account_id, 'balance' => Num::money((string) $row->balance)];
                 }
             }
         }
 
         // the papers of the day book
         $paperFrom = $full ? $from : null;
-        $vouchers = Voucher::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->whereDayOf('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
-            ->with('creator:id,name')->orderBy('id')->limit(20000)->get();
-        $invoices = $plan === 'pro' ? Invoice::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->whereDayOf('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
-            ->with(['lines', 'creator:id,name'])->orderBy('id')->limit(20000)->get() : collect();
-        $expenses = Expense::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->whereDayOf('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
-            ->orderBy('id')->limit(20000)->get();
+        $vouchers = Voucher::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->where('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
+            ->with('creator:id,name')->orderByDesc('id')->limit(self::LINES)->get()->reverse();
+        $invoices = $plan === 'pro' ? Invoice::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->where('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
+            ->with(['lines', 'creator:id,name'])->orderByDesc('id')->limit(5000)->get()->reverse() : collect();
+        $expenses = Expense::where('branch_id', $branch->id)->when($paperFrom, fn ($q) => $q->where('date', '>=', $paperFrom))->when(! $full, fn ($q) => $q->where('updated_at', '>=', $since))
+            ->orderByDesc('id')->limit(5000)->get()->reverse();
 
         $rates = [];
         foreach (Currency::where('is_active', true)->where('is_base', false)->get() as $currency) {
@@ -180,7 +190,7 @@ class AppSyncController extends Controller
             'server_time' => $now->toIso8601String(),
             'full' => $full,
             'window_from' => $full ? $from : null,
-            'line' => (int) ($lines->max('id') ?? $lastLine),
+            'line' => max($lastLine, (int) ($lines->max('id') ?? 0)),
             'business' => [
                 'name' => (string) (setting('company_name') ?: tenant()->name), 'plan' => $plan, 'date' => today_iso(),
                 'branch' => ['id' => $branch->id, 'name' => $branch->name, 'name_local' => $branch->name_local],
