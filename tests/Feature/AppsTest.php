@@ -66,4 +66,12 @@ class AppsTest extends TestCase
         $this->withSession(['locale' => 'fa'])->get('/privacy')->assertOk()->assertSee('پالیسی حریم خصوصی');
         $this->withSession(['locale' => 'ps'])->get('/privacy')->assertOk()->assertSee('د محرمیت تګلاره');
     }
+
+    public function test_while_the_system_is_updated_the_browser_and_the_apps_see_a_page_that_tries_again_by_itself(): void
+    {
+        $this->central();
+        $this->app->maintenanceMode()->activate(['retry' => 30]);
+        $this->get('/app')->assertStatus(503)->assertSee('Kasib is being updated')->assertSee('http-equiv="refresh"', false)->assertSee('کاسب تازه کېږي');
+        $this->app->maintenanceMode()->deactivate();
+    }
 }

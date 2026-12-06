@@ -61,7 +61,7 @@
                 <p><a href="{{ url('/') }}#answers">{{ __('Features') }}</a></p>
                 <p><a href="{{ url('/') }}#pricing">{{ __('Prices') }}</a></p>
                 <p><a href="{{ url('/') }}#faq">{{ __('Questions') }}</a></p>
-                <p><a href="{{ url('/') }}#apps">{{ __('Get the app') }}</a></p>
+                @if ($ksApps['play'] || $ksApps['store'] || $ksApps['files'])<p><a href="{{ url('/') }}#apps">{{ __('Get the app') }}</a></p>@endif
             </div>
             <div>
                 <strong>{{ __('Links') }}</strong>

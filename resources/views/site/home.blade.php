@@ -231,6 +231,7 @@
                             <li>{{ __('Tap Install, then Open. Type the address of your business and sign in.') }}</li>
                         </ol>
                         <p>{{ __('If Google Play Protect warns about an unknown app, tap More details, then Install anyway. The file comes from Kasib itself.') }}</p>
+                        <p>{{ __('On Samsung phones, Auto Blocker stops apps from outside the Play Store: turn it off for a moment (Settings, Security and privacy, Auto Blocker), install Kasib, then turn it on again.') }}</p>
                     </div>
                 </div>
             @endif
