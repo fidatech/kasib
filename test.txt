@@ -1,0 +1,14 @@
+
+::group::✅ Passing tests
+✅ /home/runner/work/kasib/kasib/apps/mobile/test/format_test.dart: amounts typed in any digits become cents
+::endgroup::
+::group::⏭️ Skipped tests
+⏭️ /home/runner/work/kasib/kasib/apps/mobile/test/flow_test.dart: offline, then sync, against the server (skipped)
+::endgroup::
+::group::✅ Passing tests
+✅ /home/runner/work/kasib/kasib/apps/mobile/test/format_test.dart: cents are shown and sent back the same
+✅ /home/runner/work/kasib/kasib/apps/mobile/test/format_test.dart: the Afghan calendar matches the server
+✅ /home/runner/work/kasib/kasib/apps/mobile/test/format_test.dart: the address of a business is understood however it is typed
+::endgroup::
+
+🎉 4 tests passed, 1 skipped.

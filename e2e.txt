@@ -1,0 +1,6 @@
+
+::group::✅ Passing tests
+✅ offline, then sync, against the server
+::endgroup::
+
+🎉 1 test passed.
