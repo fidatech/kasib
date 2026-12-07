@@ -1683,3 +1683,60 @@ go(location.href, false, e.state && e.state.y ? e.state.y : 0);
 })();
 body.classList.add('is-ready', 'app-ready');
 })();
+/* A picture field: show the chosen photo, and let the AI read the details of the product from it into the empty fields. */
+(function () {
+document.addEventListener('change', function (e) {
+var input = e.target.closest ? e.target.closest('[data-photo-file]') : null;
+if (!input || !input.files || !input.files[0]) return;
+var box = input.closest('[data-photo]');
+var img = box.querySelector('[data-photo-img]');
+img.src = URL.createObjectURL(input.files[0]);
+img.hidden = false;
+var read = box.querySelector('[data-photo-read]');
+if (read) {
+read.hidden = false;
+var form = input.form;
+var name = form && form.querySelector('[name="name"]');
+if (name && !name.value.trim()) read.click();
+}
+});
+document.addEventListener('click', function (e) {
+var button = e.target.closest ? e.target.closest('[data-photo-read]') : null;
+if (!button) return;
+var box = button.closest('[data-photo]');
+var input = box.querySelector('[data-photo-file]');
+var status = box.querySelector('[data-photo-status]');
+if (!input.files || !input.files[0]) return;
+var data = new FormData();
+data.append('photo', input.files[0]);
+var token = document.querySelector('meta[name="csrf-token"]');
+button.disabled = true;
+status.textContent = button.getAttribute('data-reading') || '…';
+status.className = 'form-text';
+fetch(button.getAttribute('data-photo-read'), { method: 'POST', body: data, headers: { 'X-CSRF-TOKEN': token ? token.content : '', 'Accept': 'application/json' }, credentials: 'same-origin' })
+.then(function (r) { return r.json(); })
+.then(function (r) {
+if (!r.ok) throw new Error(r.message || '');
+var form = input.form;
+var filled = [];
+Object.keys(r.fields || {}).forEach(function (key) {
+var value = r.fields[key];
+var field = form.querySelector('[name="' + key + '"]');
+if (!field || value === null || value === '') return;
+if (field.value && field.value.trim() !== '' && key !== 'unit') return;
+field.value = value;
+field.dispatchEvent(new Event('change', { bubbles: true }));
+field.classList.add('is-filled');
+var label = form.querySelector('label[for="' + field.id + '"]');
+filled.push(label ? label.textContent.replace('*', '').trim() : key);
+});
+status.textContent = filled.length ? (button.getAttribute('data-filled') || '✓') + ' ' + filled.join(', ') : (button.getAttribute('data-nothing') || '—');
+status.className = 'form-text text-success';
+})
+.catch(function (err) {
+status.textContent = err.message || (button.getAttribute('data-failed') || '×');
+status.className = 'form-text text-danger';
+})
+.finally(function () { button.disabled = false; });
+});
+})();

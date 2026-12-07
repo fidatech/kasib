@@ -177,7 +177,8 @@ class Demo
                 ['Tomato paste, carton of 12', 'TMP-12', 'carton', 1150, 990, 2], ['Raisins 1 kg', 'RSN-01', 'kg', 390, 310, 3], ['Almonds 1 kg', 'ALM-01', 'kg', 980, 830, 3],
                 ['Salt 1 kg, carton of 20', 'SLT-20', 'carton', 320, 255, 0], ['Soap, carton of 72', 'SOP-72', 'carton', 1450, 1260, 2],
             ] as [$name, $code, $unit, $sale, $cost, $from]) {
-                $items[] = ['item' => Item::create(['name' => $name, 'code' => $code, 'unit' => $unit, 'sale_price' => $sale, 'cost_price' => $cost, 'reorder_level' => 15]), 'sale' => $sale, 'cost' => $cost, 'from' => $from, 'stock' => 0];
+                $shelf = ["FLR-50" => "Grains", "RIC-25" => "Grains", "SGR-50" => "Grocery", "OIL-16" => "Oil", "OIL-05" => "Oil", "TEA-G1" => "Tea", "TEA-B5" => "Tea", "CHK-50" => "Grains", "BNS-50" => "Grains", "TMP-12" => "Grocery", "RSN-01" => "Dry fruits", "ALM-01" => "Dry fruits", "SLT-20" => "Grocery", "SOP-72" => "Cleaning"][$code] ?? null;
+                $items[] = ['item' => Item::create(['name' => $name, 'code' => $code, 'unit' => $unit, 'category' => $shelf, 'sale_price' => $sale, 'cost_price' => $cost, 'reorder_level' => 15]), 'sale' => $sale, 'cost' => $cost, 'from' => $from, 'stock' => 0];
             }
             $owed = array_fill(0, count($suppliers), 0);      // what the business owes each supplier
             $due = array_fill(0, count($customers), 0);       // what each customer owes the business

@@ -126,10 +126,28 @@
             <x-date :name="$name" :value="$value" :required="$required" id="f-{{ $name }}" class="{{ $errors->has($name) ? 'is-invalid' : '' }}" />
         @elseif ($type === 'decimal')
             <input type="text" inputmode="decimal" class="form-control @error($name) is-invalid @enderror" id="f-{{ $name }}" name="{{ $name }}" value="{{ $value }}" autocomplete="off" dir="ltr" @readonly($readonly) @required($required)>
+        @elseif ($type === 'photo')
+            {{-- a picture: the one kept, a new one from the files or the camera, and reading the details from it --}}
+            <div class="ks-photo" data-photo>
+                <img class="ks-photo-img" data-photo-img src="{{ $field['url'] ?? '' }}" alt="" @if (empty($field['url'])) hidden @endif>
+                <div class="ks-photo-side">
+                    <input type="file" class="form-control @error($name) is-invalid @enderror" id="f-{{ $name }}" name="{{ $name }}" accept="image/*" capture="environment" data-photo-file>
+                    @if (! empty($field['read']))
+                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-photo-read="{{ $field['read'] }}" data-reading="{{ __('Reading the photo…') }}" data-filled="{{ __('Filled in — check them before saving:') }}" data-nothing="{{ __('Nothing could be read from this photo.') }}" data-failed="{{ __('The photo could not be read now. Try again in a moment.') }}" hidden><x-icon name="wand-magic-sparkles" class="me-1" /> {{ __('Read the details from the photo') }}</button>
+                        <div class="form-text" data-photo-status></div>
+                    @endif
+                    @if (! empty($field['url']))
+                        <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="f-{{ $name }}-remove" name="{{ $name }}_remove" value="1"><label class="form-check-label" for="f-{{ $name }}-remove">{{ __('Remove the picture') }}</label></div>
+                    @endif
+                </div>
+            </div>
         @elseif ($type === 'number')
             <input type="text" inputmode="numeric" dir="ltr" autocomplete="off" class="form-control @error($name) is-invalid @enderror" id="f-{{ $name }}" name="{{ $name }}" value="{{ $value }}" @readonly($readonly) @required($required)>
         @else
-            <input type="{{ $type }}" class="form-control @error($name) is-invalid @enderror" id="f-{{ $name }}" name="{{ $name }}" value="{{ $type === 'password' ? '' : $value }}" @if ($type === 'password') autocomplete="new-password" @endif @readonly($readonly) @required($required && $type !== 'password')>
+            <input type="{{ $type }}" class="form-control @error($name) is-invalid @enderror" id="f-{{ $name }}" name="{{ $name }}" value="{{ $type === 'password' ? '' : $value }}" @if ($type === 'password') autocomplete="new-password" @endif @readonly($readonly) @required($required && $type !== 'password') @if (! empty($field['suggest'])) list="f-{{ $name }}-list" autocomplete="off" @endif>
+            @if (! empty($field['suggest']))
+                <datalist id="f-{{ $name }}-list">@foreach ($field['suggest'] as $option)<option value="{{ $option }}">@endforeach</datalist>
+            @endif
         @endif
         @error($name)
             <div class="invalid-feedback d-block">{{ $message }}</div>

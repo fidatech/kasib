@@ -48,10 +48,15 @@ class ItemController extends CrudController
         $base = Currency::base()->code;
 
         return [
+            ['name' => 'photo', 'label' => 'Picture', 'type' => 'photo', 'virtual' => true, 'col' => 12, 'rules' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+                'url' => $record?->image ? route('items.image', ['id' => $record->id, 'v' => $record->updated_at?->timestamp]) : null,
+                'read' => \App\Services\ItemVision::ready() ? route('items.read-photo') : null],
             ['name' => 'name', 'label' => 'Name', 'rules' => ['required', 'string', 'max:150']],
             ['name' => 'code', 'label' => 'Code or barcode', 'rules' => ['nullable', 'string', 'max:60', Rule::unique('items', 'code')->ignore($record?->id)]],
             ['name' => 'unit', 'label' => 'Unit', 'type' => 'select', 'options' => \App\Models\Unit::options($record?->unit), 'default' => 'pcs', 'rules' => ['required', 'string', 'max:30', Rule::exists('units', 'name')],
                 'help' => 'The list is under Sales & Purchases → Units: add your own there.'],
+            ['name' => 'category', 'label' => 'Category', 'rules' => ['nullable', 'string', 'max:60'], 'suggest' => Item::whereNotNull('category')->distinct()->orderBy('category')->limit(200)->pluck('category')->all(),
+                'help' => 'The tabs of the till (POS): drinks, food, cleaning…'],
             ['name' => 'sale_price', 'label' => 'Sale price', 'type' => 'decimal', 'default' => 0, 'rules' => ['required', 'numeric', 'min:0'], 'help' => __('In :currency. It is offered on a sale and can be changed there.', ['currency' => $base])],
             ['name' => 'cost_price', 'label' => 'Purchase price', 'type' => 'decimal', 'default' => 0, 'rules' => ['required', 'numeric', 'min:0'], 'help' => __('In :currency. It is offered on a purchase.', ['currency' => $base])],
             ['name' => 'reorder_level', 'label' => 'Warn when the stock falls to', 'type' => 'decimal', 'rules' => ['nullable', 'numeric', 'min:0']],
@@ -65,6 +70,7 @@ class ItemController extends CrudController
     {
         return [
             'Name' => fn (Item $i) => $i->name,
+            'Category' => fn (Item $i) => $i->category,
             'Code or barcode' => fn (Item $i) => $i->code,
             'Unit' => fn (Item $i) => $i->unit,
             'Sale price' => fn (Item $i) => money($i->sale_price),
@@ -97,6 +103,37 @@ class ItemController extends CrudController
             'warehouses' => \App\Models\Warehouse::orderByDesc('is_default')->orderBy('name')->get()->map(fn ($w) => ['warehouse' => $w, 'held' => \App\Models\ItemStock::where('item_id', $item->id)->where('warehouse_id', $w->id)->first()]),
             'lines' => InvoiceLine::with('invoice.party')->where('item_id', $item->id)->whereHas('invoice', fn ($q) => $q->whereNull('cancelled_at'))->orderByDesc('id')->paginate(per_page()),
         ]);
+    }
+
+    protected function afterSave(Model $record, array $virtual, Request $request, bool $created): void
+    {
+        if ($request->hasFile('photo')) {
+            \App\Services\ItemPhotos::store($record, $request->file('photo'));
+        } elseif ($request->boolean('photo_remove')) {
+            \App\Services\ItemPhotos::forget($record);
+        }
+    }
+
+    /** The picture of an item (?size=thumb for the small one), for the till, the list and the apps. */
+    public function image(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $item = Item::findOrFail((int) $request->route('id'));
+        $path = $item->image ? ($request->query('size') === 'thumb' ? \App\Services\ItemPhotos::thumbPath($item->image) : $item->image) : null;
+        abort_unless($path && \Illuminate\Support\Facades\Storage::disk('local')->exists($path), 404);
+
+        return response(\Illuminate\Support\Facades\Storage::disk('local')->get($path), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=604800']);
+    }
+
+    /** What the AI reads from a product photo, to fill the form (nothing is saved). */
+    public function readPhoto(Request $request): \Illuminate\Http\JsonResponse
+    {
+        Gate::authorize('transactions.manage');
+        $request->validate(['photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192']]);
+        try {
+            return response()->json(['ok' => true, 'fields' => \App\Services\ItemVision::read($request->file('photo')->getRealPath(), app()->getLocale())]);
+        } catch (\App\Exceptions\UserError $e) {
+            return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
     }
 
     public function count(Request $request): RedirectResponse
