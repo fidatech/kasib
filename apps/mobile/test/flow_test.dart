@@ -147,6 +147,33 @@ void main() {
     expect(made!.single.key, startsWith('s:'), reason: 'the new customer has its number from the server');
     await snap('daybook-synced');
 
+    // the till: a product tapped, paid in cash, sent and numbered
+    if (store.isPro) {
+      await tester.tap(find.byType(FloatingActionButton).first);
+      await settle();
+      await tester.tap(find.text(tr('pos')).last);
+      await settle(10);
+      await snap('till');
+      await tester.tap(find.descendant(of: find.byType(GridView), matching: find.byType(InkWell)).first);
+      await tester.tap(find.descendant(of: find.byType(GridView), matching: find.byType(InkWell)).first);
+      await settle();
+      await snap('till-cart');
+      await tester.tap(find.byKey(const Key('pos-pay')));
+      await settle(8);
+      await snap('till-pay');
+      await tester.tap(find.byKey(const Key('pos-finish')));
+      await settle(8);
+      await snap('till-done');
+      await tester.tap(find.byKey(const Key('pos-new')));
+      await settle();
+      final till = (await tester.runAsync(() => store.papers(limit: 5)))!.firstWhere((p) => p['kind'] == 'pos_sale');
+      expect(till['status'], 'pending');
+      await tester.runAsync(() => store.sync());
+      expect(store.waiting, 0, reason: (await tester.runAsync(() => store.rejected())).toString());
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle();
+    }
+
     // English, and a computer screen
     await tester.runAsync(() => store.setLanguage('en'));
     await tester.pumpWidget(const KasibApp());

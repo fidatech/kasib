@@ -15,9 +15,13 @@ public sealed class LoginForm : Form
     private readonly Label _error = new() { ForeColor = Ui.Red, AutoSize = true, MaximumSize = new Size(380, 0) };
     private readonly Button _go = new() { Height = 40, Dock = DockStyle.Top, BackColor = Ui.Green, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
     private readonly ComboBox _lang = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+    private readonly CheckBox _remember = new() { AutoSize = true, Margin = new Padding(0, 8, 0, 0) };
+    private readonly bool _again;
 
-    public LoginForm()
+    /// <param name="again">the server asked for a new sign-in: the books stay, the address and email are fixed</param>
+    public LoginForm(bool again = false)
     {
+        _again = again;
         Build();
     }
 
@@ -30,7 +34,7 @@ public sealed class LoginForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
-        ClientSize = new Size(820, 520);
+        ClientSize = new Size(820, 590);
         BackColor = Color.White;
 
         // the green side
@@ -59,7 +63,8 @@ public sealed class LoginForm : Form
         var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, FlowDirection = FlowDirection.RightToLeft };
         top.Controls.Add(_lang);
         form.Controls.Add(top);
-        form.Controls.Add(new Label { Text = L.T("sign_in"), Font = Ui.Big, ForeColor = Ui.Ink, AutoSize = true, Margin = new Padding(0, 6, 0, 14) });
+        form.Controls.Add(new Label { Text = _again ? L.T("sign_in_again") : L.T("sign_in"), Font = Ui.Big, ForeColor = Ui.Ink, AutoSize = true, Margin = new Padding(0, 6, 0, _again ? 4 : 14) });
+        if (_again) form.Controls.Add(new Label { Text = L.T("sign_in_again_text"), ForeColor = Ui.Muted, AutoSize = true, MaximumSize = new Size(380, 0), Margin = new Padding(0, 0, 0, 8) });
         void Field(string label, Control box)
         {
             form.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = Ui.Muted, Margin = new Padding(0, 6, 0, 2) });
@@ -70,6 +75,8 @@ public sealed class LoginForm : Form
         Field(L.T("business_address") + "  (" + L.T("business_hint") + ")", _host);
         Field(L.T("email"), _email);
         Field(L.T("password"), _password);
+        _remember.Text = L.T("remember_password");
+        form.Controls.Add(_remember);
         _codeLabel.Text = L.T("two_step_code");
         form.Controls.Add(_codeLabel);
         _code.Dock = DockStyle.Top;
@@ -88,7 +95,20 @@ public sealed class LoginForm : Form
         Controls.Add(form);
         Controls.Add(side);
         AcceptButton = _go;
-        _host.Text = Store.I.Meta("last_host") ?? "";
+        var s = Store.I;
+        _host.Text = s.Meta("last_host") ?? "";
+        _email.Text = s.Meta("last_email") ?? s.Email;
+        var saved = Secret.Unlock(s.Meta("saved_password"));
+        _remember.Checked = saved != null;
+        if (saved != null) _password.Text = saved;
+        _host.ReadOnly = _email.ReadOnly = _again && _host.Text.Length > 0 && _email.Text.Length > 0;
+        Shown += (_, _) =>
+        {
+            if (_host.Text.Length == 0) _host.Focus();
+            else if (_email.Text.Length == 0) _email.Focus();
+            else if (_password.Text.Length == 0) _password.Focus();
+            else _go.Focus();
+        };
     }
 
     private sealed record LangItem(string Code, string Label)
@@ -103,6 +123,8 @@ public sealed class LoginForm : Form
             _error.Text = L.T("required");
             return;
         }
+        var s = Store.I;
+        if (!s.KeepsBooks(_host.Text, _email.Text) && s.Waiting > 0 && !Ui.Ask(this, L.T("other_account_waiting", ("n", s.Waiting)))) return;
         _go.Enabled = false;
         _go.Text = L.T("first_sync");
         _error.Text = "";
@@ -110,6 +132,7 @@ public sealed class LoginForm : Form
         try
         {
             await Store.I.SignIn(_host.Text, _email.Text, _password.Text, _code.Visible ? _code.Text : null);
+            Store.I.SetMeta("saved_password", _remember.Checked ? Secret.Lock(_password.Text) : null);
             DialogResult = DialogResult.OK;
             Close();
         }
@@ -209,6 +232,13 @@ public sealed class PaperDialog : Form
         buttons.Controls.Add(close);
         CancelButton = close;
         var canCancel = !cancelled && status != "cancel_pending" && (kind == "expense" ? s.Can("expenses") : s.Can("transactions"));
+        // the customer told on WhatsApp: what was received or paid, and where the account stands
+        if (kind is "money_in" or "money_out" && p.S("party_key") is { } partyKey && !cancelled)
+        {
+            var wa = new Button { Text = "✆ " + L.T("whatsapp"), AutoSize = true, MinimumSize = new Size(120, 32), BackColor = Color.FromArgb(37, 211, 102), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+            wa.Click += (_, _) => Ui.WhatsApp(this, s.PartyByKey(partyKey)?.Phone, WhatsApp.PaperText(p));
+            buttons.Controls.Add(wa);
+        }
         if (status == "error")
         {
             var retry = new Button { Text = L.T("retry"), AutoSize = true, MinimumSize = new Size(110, 32) };

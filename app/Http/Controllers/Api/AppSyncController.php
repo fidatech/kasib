@@ -215,7 +215,7 @@ class AppSyncController extends Controller
             'openings' => $openings,
             'lines' => $lines->map(fn ($l) => ['id' => $l->id, 'account_id' => $l->account_id, 'date' => substr((string) $l->date, 0, 10), 'debit' => Num::money($l->debit), 'credit' => Num::money($l->credit),
                 'memo' => $l->memo ?: $l->description, 'number' => $l->number, 'type' => $l->type, 'void' => (bool) $l->is_void, 'source' => $this->source($l->source_type), 'source_id' => $l->source_id])->values(),
-            'items' => $plan === 'pro' ? $changed(Item::query())->orderBy('id')->get(['id', 'name', 'code', 'unit', 'sale_price', 'cost_price', 'track_stock', 'reorder_level', 'is_active', 'notes', 'updated_at']) : [],
+            'items' => $plan === 'pro' ? $changed(Item::query())->orderBy('id')->get(['id', 'name', 'code', 'unit', 'category', 'image', 'sale_price', 'cost_price', 'track_stock', 'reorder_level', 'is_active', 'notes', 'updated_at']) : [],
             'stocks' => $plan === 'pro' ? ItemStock::where('branch_id', $branch->id)->get(['item_id', 'warehouse_id', 'stock', 'avg_cost']) : [],
             'vouchers' => $vouchers->map(fn (Voucher $v) => ['id' => $v->id, 'number' => $v->number, 'kind' => $v->kind, 'date' => $v->date?->toDateString(), 'party_id' => $v->party_id,
                 'account_id' => $v->account_id, 'other_account_id' => $v->other_account_id, 'currency_id' => $v->currency_id, 'amount' => Num::money($v->amount),
@@ -251,5 +251,16 @@ class AppSyncController extends Controller
             (new Expense)->getMorphClass() => 'expense',
             default => 'other',
         };
+    }
+
+    /** The picture of a product for the till of the apps (?size=thumb: the small one). */
+    public function image(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless(\App\Services\Billing::plan(tenant()) === 'pro', 404);
+        $item = \App\Models\Item::findOrFail((int) $request->route('id'));
+        $path = $item->image ? ($request->query('size') === 'thumb' ? \App\Services\ItemPhotos::thumbPath($item->image) : $item->image) : null;
+        abort_unless($path && \Illuminate\Support\Facades\Storage::disk('local')->exists($path), 404);
+
+        return response(\Illuminate\Support\Facades\Storage::disk('local')->get($path), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=604800']);
     }
 }

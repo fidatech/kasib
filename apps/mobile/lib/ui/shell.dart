@@ -8,7 +8,9 @@ import 'forms.dart';
 import 'home.dart';
 import 'invoice.dart';
 import 'items.dart';
+import 'login.dart';
 import 'more.dart';
+import 'pos.dart';
 import 'widgets.dart';
 
 /// The frame of the app: a bar at the bottom on a phone, a rail at the side on a computer.
@@ -90,8 +92,13 @@ class _Banner extends StatelessWidget {
             child: Row(children: [
               const Icon(Icons.warning_amber, color: Colors.white),
               const SizedBox(width: 10),
-              Expanded(child: Text(signedOut ? tr('signed_out_server') : (text ?? tr('locked')), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-              if (signedOut) TextButton(onPressed: () => Store.i.signOut(), child: Text(tr('sign_in'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(signedOut ? tr('read_only_until_sign_in') : (text ?? tr('locked')), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+              // signing in again keeps everything on the phone: it never erases the books by itself
+              if (signedOut)
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage(again: true))),
+                  child: Text(tr('sign_in_again'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
             ]),
           ),
         ),
@@ -109,6 +116,7 @@ void showRecordSheet(BuildContext context, {String? partyKey}) {
   final actions = <(IconData, String, Color, Widget Function())>[
     if (s.can('transactions')) (Icons.south_west, tr('money_in'), kGreen, () => MoneyForm(kind: 'money_in', partyKey: partyKey)),
     if (s.can('transactions')) (Icons.north_east, tr('money_out'), kRed, () => MoneyForm(kind: 'money_out', partyKey: partyKey)),
+    if (s.can('transactions') && s.isPro && partyKey == null) (Icons.point_of_sale, tr('pos'), const Color(0xFF136F63), () => const PosPage()),
     if (s.can('transactions') && s.isPro) (Icons.shopping_bag_outlined, tr('sale'), const Color(0xFF2B6CB0), () => InvoiceForm(kind: 'sale', partyKey: partyKey)),
     if (s.can('transactions') && s.isPro) (Icons.local_shipping_outlined, tr('purchase'), const Color(0xFF6B46C1), () => InvoiceForm(kind: 'purchase', partyKey: partyKey)),
     if (s.can('transactions') && s.currencies.where((c) => c.isActive).length > 1) (Icons.currency_exchange, tr('exchange'), const Color(0xFFB7791F), () => const ExchangeForm()),

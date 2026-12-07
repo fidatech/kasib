@@ -49,6 +49,7 @@ return [
         ['label' => 'Opening Balances', 'route' => 'opening.index', 'active' => 'opening.*', 'can' => 'accounts.view', 'advanced' => true],
     ]],
     ['label' => 'Sales & Purchases', 'icon' => 'file-invoice-dollar', 'pro' => true, 'children' => [
+        ['label' => 'Till (POS)', 'route' => 'pos.index', 'can' => 'transactions.manage'],
         ['label' => 'Sales', 'route' => 'trade.index', 'params' => ['kind' => 'sales'], 'can' => 'transactions.view'],
         ['label' => 'Sale Returns', 'route' => 'trade.index', 'params' => ['kind' => 'sale-returns'], 'can' => 'transactions.view'],
         ['label' => 'Purchases', 'route' => 'trade.index', 'params' => ['kind' => 'purchases'], 'can' => 'transactions.view'],

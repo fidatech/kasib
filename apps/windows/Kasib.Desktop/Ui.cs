@@ -111,28 +111,77 @@ public static class Ui
 
     // ---------------------------------------------------------------- printing and export
 
-    /// <summary>The rows of a grid as a CSV file Excel opens (UTF-8 with its mark, so Dari reads right).</summary>
-    public static void ExportCsv(DataGridView grid, string name, IWin32Window owner)
+    /// <summary>The rows of a grid as an Excel workbook (.xlsx): numbers stay numbers, Dari and Pashto read right to left.</summary>
+    public static void ExportExcel(DataGridView grid, string name, IWin32Window owner, string? subtitle = null)
     {
-        using var dlg = new SaveFileDialog { Filter = "CSV (Excel)|*.csv", FileName = name + ".csv" };
+        using var dlg = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = SafeName(name) + ".xlsx" };
         if (dlg.ShowDialog(owner) != DialogResult.OK) return;
-        var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
-        var b = new StringBuilder();
-        string Esc(object? v) => "\"" + Plain(v?.ToString()).Replace("\"", "\"\"") + "\"";
-        b.AppendLine(string.Join(",", cols.Select(c => Esc(c.HeaderText))));
-        foreach (DataGridViewRow r in grid.Rows) b.AppendLine(string.Join(",", cols.Select(c => Esc(r.Cells[c.Index].FormattedValue))));
-        File.WriteAllText(dlg.FileName, b.ToString(), new UTF8Encoding(true));
+        var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible && c is not DataGridViewButtonColumn).OrderBy(c => c.DisplayIndex).ToList();
+        var rows = grid.Rows.Cast<DataGridViewRow>().Where(r => !r.IsNewRow).Select(r => (IReadOnlyList<string>)cols.Select(c => Plain(r.Cells[c.Index].FormattedValue?.ToString())).ToList());
+        try
+        {
+            Xlsx.Write(dlg.FileName, name, cols.Select(c => c.HeaderText).ToList(), rows, cols.Select(c => Equals(c.Tag, "num") || c.DefaultCellStyle.Alignment == DataGridViewContentAlignment.MiddleRight).ToList(), L.Rtl, subtitle);
+        }
+        catch (IOException e) { Error(owner, e.Message); return; }
+        OpenAfterSave(owner, dlg.FileName);
     }
+
+    /// <summary>Kept for the old menu item: the same as Excel.</summary>
+    public static void ExportCsv(DataGridView grid, string name, IWin32Window owner) => ExportExcel(grid, name, owner);
+
+    /// <summary>A grid as a PDF file, through the "Microsoft Print to PDF" printer of Windows (any script and direction prints right).</summary>
+    public static void Pdf(DataGridView grid, string title, IWin32Window owner, string? subtitle = null)
+    {
+        const string printer = "Microsoft Print to PDF";
+        if (!PrinterSettings.InstalledPrinters.Cast<string>().Contains(printer)) { Error(owner, L.T("no_pdf_printer")); return; }
+        using var dlg = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", FileName = SafeName(title) + ".pdf" };
+        if (dlg.ShowDialog(owner) != DialogResult.OK) return;
+        using var doc = Document(grid, title, subtitle);
+        doc.PrinterSettings.PrinterName = printer;
+        doc.PrinterSettings.PrintToFile = true;
+        doc.PrinterSettings.PrintFileName = dlg.FileName;
+        doc.PrintController = new StandardPrintController();
+        try { doc.Print(); }
+        catch (Exception e) { Error(owner, e.Message); return; }
+        OpenAfterSave(owner, dlg.FileName);
+    }
+
+    public static void OpenAfterSave(IWin32Window owner, string file)
+    {
+        if (Ask(owner, L.T("open_file_now") + "\n\n" + file)) Shell(file);
+    }
+
+    public static void Shell(string target)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception e) { Error(null, e.Message); }
+    }
+
+    /// <summary>WhatsApp with the message ready, to this phone (or to choose the person when there is none).</summary>
+    public static void WhatsApp(IWin32Window owner, string? phone, string text)
+    {
+        if (global::Kasib.WhatsApp.Number(phone).Length == 0) Info(owner, L.T("wa_no_phone"));
+        Shell(global::Kasib.WhatsApp.Link(phone, text));
+    }
+
+    public static string SafeName(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim();
 
     /// <summary>A grid on paper: the title, the business, the columns, page after page.</summary>
     public static void Print(DataGridView grid, string title, IWin32Window owner, string? subtitle = null)
     {
-        var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
+        using var doc = Document(grid, title, subtitle);
+        using var preview = new PrintPreviewDialog { Document = doc, Width = 1000, Height = 760, UseAntiAlias = true, RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No };
+        preview.ShowDialog(owner);
+    }
+
+    public static PrintDocument Document(DataGridView grid, string title, string? subtitle = null)
+    {
+        var cols = grid.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible && c is not DataGridViewButtonColumn).OrderBy(c => c.DisplayIndex).ToList();
         if (L.Rtl) cols.Reverse();
         var rows = grid.Rows.Cast<DataGridViewRow>().ToList();
         var next = 0;
         var page = 0;
-        using var doc = new PrintDocument { DocumentName = title };
+        var doc = new PrintDocument { DocumentName = title };
         doc.DefaultPageSettings.Landscape = cols.Count > 6;
         doc.BeginPrint += (_, _) => { next = 0; page = 0; };
         doc.PrintPage += (_, e) =>
@@ -184,8 +233,7 @@ public static class Ui
             g.DrawString(L.T("printed_on", ("date", Fmt.LongDate(Fmt.Today(), S.Shamsi, L.Rtl))) + "   ·   " + L.T("page_n", ("n", page)), font, Brushes.Gray, new RectangleF(area.Left, area.Bottom - 16, area.Width, 16), rtl);
             e.HasMorePages = next < rows.Count;
         };
-        using var preview = new PrintPreviewDialog { Document = doc, Width = 1000, Height = 760, UseAntiAlias = true, RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No };
-        preview.ShowDialog(owner);
+        return doc;
     }
 
     // ---------------------------------------------------------------- messages

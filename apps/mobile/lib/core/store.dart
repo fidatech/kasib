@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
@@ -87,6 +89,8 @@ class Item {
   int? get reorder => thousandths(row['reorder_level'] as String?);
   bool get isActive => row['is_active'] != 0;
   Map<String, dynamic> get base => row['base'] == null ? {} : jsonDecode(row['base'] as String) as Map<String, dynamic>;
+  String get category => (row['category'] as String?) ?? '';
+  String? get image => row['image'] as String?;
   int stock = 0; // thousandths, all warehouses
 }
 
@@ -251,8 +255,12 @@ class Store extends ChangeNotifier {
     final api = Api(h);
     final device = Platform.isAndroid ? 'Android phone' : (Platform.isWindows ? 'Windows computer (${Platform.localHostname})' : Platform.operatingSystem);
     final r = await api.post('login', {'email': mail.trim(), 'password': password, if (code != null) 'code': code, 'device': device, 'platform': Platform.operatingSystem});
-    await Db.wipe();
+    // the same person on the same business signs in again (the server asked for it): everything on the
+    // phone stays, the papers waiting to be sent too. Someone else starts from a clean copy.
+    final same = await keepsBooks(address, mail);
+    if (!same) await _wipe();
     await Db.setMeta('host', h);
+    await Db.setMeta('last_email', mail.trim());
     await Db.setMeta('token', r['token'] as String);
     await Db.setMeta('lang', lang);
     host = h;
@@ -264,9 +272,31 @@ class Store extends ChangeNotifier {
       lang = ui;
       await Db.setMeta('lang', ui);
     }
+    if (same) await push();
     await pull();
     startTimer();
     notifyListeners();
+  }
+
+  /// Would signing in with these keep the books on this phone? Only for the same person on the same business.
+  Future<bool> keepsBooks(String address, String mail) async {
+    final h = await Db.meta('host');
+    final e = await Db.meta('last_email') ?? email;
+    if (h == null || h != Api.normalizeHost(address) || e.toLowerCase() != mail.trim().toLowerCase()) return false;
+    final n = await Db.db.rawQuery('SELECT COUNT(*) AS n FROM currencies');
+    return ((n.first['n'] as int?) ?? 0) > 0;
+  }
+
+  /// The books leave the phone; the language, the last address and email and the calendar stay for the next sign-in.
+  Future<void> _wipe() async {
+    final keep = <String, String?>{};
+    for (final k in ['lang', 'lang_chosen', 'last_host', 'last_email', 'calendar']) {
+      keep[k] = await Db.meta(k);
+    }
+    await Db.wipe();
+    for (final e in keep.entries) {
+      if (e.value != null) await Db.setMeta(e.key, e.value!);
+    }
   }
 
   Future<void> signOut() async {
@@ -274,9 +304,7 @@ class Store extends ChangeNotifier {
       if (signedIn) await Api(host!, token).post('logout', {});
     } catch (_) {}
     _timer?.cancel();
-    final keepLang = lang;
-    await Db.wipe();
-    await Db.setMeta('lang', keepLang);
+    await _wipe();
     host = null;
     token = null;
     lastSync = null;
@@ -460,7 +488,8 @@ class Store extends ChangeNotifier {
         }
         b2.insert('items', {'key': 's:${it['id']}', 'id': it['id'], 'name': it['name'], 'code': it['code'], 'unit': it['unit'], 'sale_price': it['sale_price']?.toString(),
           'cost_price': it['cost_price']?.toString(), 'track_stock': base['track_stock'] == true ? 1 : 0, 'reorder_level': it['reorder_level']?.toString(),
-          'is_active': base['is_active'] == true ? 1 : 0, 'notes': it['notes'], 'updated_at': it['updated_at'], 'local': 0, 'base': jsonEncode(base)}, conflictAlgorithm: ConflictAlgorithm.replace);
+          'is_active': base['is_active'] == true ? 1 : 0, 'notes': it['notes'], 'updated_at': it['updated_at'], 'local': 0, 'base': jsonEncode(base),
+          'category': it['category'], 'image': it['image']}, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       if ((r['stocks'] as List).isNotEmpty || !full) b2.delete('stocks');
       for (final s in r['stocks'] as List) {
@@ -543,6 +572,14 @@ class Store extends ChangeNotifier {
           add('a:$money', amt('amount'));
         case 'expense':
           add('a:$money', -amt('amount'));
+        case 'pos_sale':
+          if (d['party'] != null) add('p:${await refKey(d['party'], 'party')}:${d['currency']}', amt('total') - amt('settled'));
+          for (final pay in (d['payments'] as List? ?? [])) {
+            add('a:${pay['money']}', cents(pay['amount']?.toString()) ?? 0);
+          }
+          for (final l in (d['lines'] as List? ?? [])) {
+            add('i:${await refKey(l['item'], 'item')}', -(thousandths(l['qty']?.toString()) ?? 0));
+          }
         case 'sale' || 'purchase' || 'sale_return' || 'purchase_return':
           final kind = o['type'] as String;
           final total = amt('total');
@@ -839,6 +876,51 @@ class Store extends ChangeNotifier {
   Future<void> recordExpense(String kind, Category category, MoneyAccount money, int amount, String date, String note) => _record(kind, {
         'category': category.id, 'money': money.accountId, 'amount': plainMoney(amount), 'date': date, 'note': note,
       }, paper: {'date': date, 'account_id': money.accountId, 'currency_id': money.currencyId, 'amount': amount, 'note': note.isEmpty ? category.label : note, 'extra': jsonEncode({'category_id': category.id})});
+
+  /// A sale at the till, without internet: paid from one or more boxes in any currency, the rest on the
+  /// account of the customer (a cash customer pays it all). Answers the key of its paper.
+  Future<String> recordPos({String? partyKey, required int currencyId, required List<InvoiceLine> lines, int discount = 0, required List<(MoneyAccount, int)> payments, int? warehouseId, required String date, String note = ''}) async {
+    if (lines.isEmpty) throw StateError(tr('need_a_product'));
+    final subtotal = lines.fold<int>(0, (a, l) => a + l.amount);
+    final total = subtotal - discount;
+    var settled = 0;
+    final pays = <Map<String, Object?>>[];
+    for (final (box, amount) in payments) {
+      if (amount <= 0) continue;
+      final worth = convert(amount, box.currencyId, currencyId);
+      if (worth == null) throw StateError(tr('no_rate_for', {'code': code(box.currencyId)}));
+      settled += worth;
+      pays.add({'money': box.accountId, 'amount': plainMoney(amount), 'worth': plainMoney(worth)});
+    }
+    if (partyKey == null && (total - settled).abs() > 100) throw StateError(tr('cash_customer_pays_all'));
+    if (partyKey == null) settled = total;
+    if (settled > total + 100) throw StateError(tr('paid_more_than_total'));
+    final uuid = await _record('pos_sale', {
+      'party': partyKey == null ? null : ref(partyKey), 'currency': currencyId, 'discount': plainMoney(discount), 'payments': pays, 'warehouse': warehouseId,
+      'date': date, 'note': note, 'total': plainMoney(total), 'settled': plainMoney(settled),
+      'lines': [for (final l in lines) {'item': ref(l.itemKey), 'qty': plainQty(l.qty), 'price': plainMoney(l.price)}],
+    }, paper: {
+      'date': date, 'party_key': partyKey, 'currency_id': currencyId, 'amount': total, 'note': note, 'account_id': payments.isEmpty ? null : payments.first.$1.accountId,
+      'extra': jsonEncode({'subtotal': plainMoney(subtotal), 'discount': plainMoney(discount), 'paid': plainMoney(settled), 'payments': pays,
+        'lines': [for (final l in lines) {'item_key': l.itemKey, 'qty': plainQty(l.qty), 'price': plainMoney(l.price), 'amount': plainMoney(l.amount)}]}),
+    });
+    return 'op:$uuid';
+  }
+
+  /// The small picture of a product, kept on the phone; fetched once when there is internet.
+  Future<File?> picture(Item item) async {
+    final id = item.id;
+    final image = item.image;
+    if (id == null || image == null || image.isEmpty || host == null) return null;
+    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'pictures'));
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final file = File(p.join(dir.path, '$id-${image.hashCode.toUnsigned(32).toRadixString(16)}.jpg'));
+    if (await file.exists()) return file;
+    final bytes = await Api(host!, token).bytes('items/$id/image', {'size': 'thumb'});
+    if (bytes == null || bytes.isEmpty) return null;
+    await file.writeAsBytes(bytes);
+    return file;
+  }
 
   Future<void> recordInvoice(String kind, {String? partyKey, required int currencyId, required List<InvoiceLine> lines, int discount = 0, int paid = 0, MoneyAccount? money, int? warehouseId, required String date, String note = '', String? due}) {
     final subtotal = lines.fold<int>(0, (s, l) => s + l.amount);

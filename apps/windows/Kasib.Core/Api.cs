@@ -54,6 +54,23 @@ public sealed class Api(string host, string? token = null)
         return Send(new HttpRequestMessage(HttpMethod.Get, Url(path) + q));
     }
 
+    /// <summary>A file (a picture): its bytes, or null when the server has none.</summary>
+    public async Task<byte[]?> GetBytes(string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, Url(path));
+        if (Token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        request.Headers.Add("X-Kasib-Lang", L.Lang);
+        try
+        {
+            using var r = await Http.SendAsync(request).ConfigureAwait(false);
+            return r.IsSuccessStatusCode ? await r.Content.ReadAsByteArrayAsync().ConfigureAwait(false) : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or SocketException or IOException)
+        {
+            throw new ApiException("offline", offline: true);
+        }
+    }
+
     public Task<JsonObject> Post(string path, JsonNode body) =>
         Send(new HttpRequestMessage(HttpMethod.Post, Url(path)) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") });
 
@@ -61,6 +78,7 @@ public sealed class Api(string host, string? token = null)
     {
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.UserAgent.ParseAdd("KasibDesktop/2.1");
+        request.Headers.Add("X-Kasib-Lang", L.Lang);
         if (Token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         HttpResponseMessage r;
         try

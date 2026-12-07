@@ -15,9 +15,20 @@ class Db {
     sqfliteFfiInit();
     final factory = databaseFactoryFfi;
     final file = path ?? p.join((await getApplicationSupportDirectory()).path, 'kasib.db');
-    db = await factory.openDatabase(file, options: OpenDatabaseOptions(version: 1, onCreate: (d, _) => create(d), onConfigure: (d) async {
+    db = await factory.openDatabase(file, options: OpenDatabaseOptions(version: 2, onCreate: (d, _) => create(d), onUpgrade: upgrade, onConfigure: (d) async {
       await d.rawQuery('PRAGMA journal_mode = WAL');
     }));
+  }
+
+  /// Books made by an older app: the picture and the shelf of a product were added in version 2.
+  static Future<void> upgrade(Database d, int from, int to) async {
+    if (from < 2) {
+      for (final col in ['category TEXT', 'image TEXT']) {
+        try {
+          await d.execute('ALTER TABLE items ADD COLUMN $col');
+        } catch (_) {}
+      }
+    }
   }
 
   static Future<void> create(Database d) async {
@@ -39,7 +50,7 @@ class Db {
     b.execute('CREATE TABLE lines (id INTEGER PRIMARY KEY, account_id INTEGER, date TEXT, debit INTEGER, credit INTEGER, memo TEXT, number TEXT, type TEXT, void INTEGER, source TEXT, source_id INTEGER)');
     b.execute('CREATE INDEX lines_account ON lines(account_id, date, id)');
     b.execute('CREATE TABLE items (key TEXT PRIMARY KEY, id INTEGER, name TEXT, code TEXT, unit TEXT, sale_price TEXT, cost_price TEXT, track_stock INTEGER, reorder_level TEXT, '
-        'is_active INTEGER, notes TEXT, updated_at TEXT, local INTEGER DEFAULT 0, base TEXT)');
+        'is_active INTEGER, notes TEXT, updated_at TEXT, local INTEGER DEFAULT 0, base TEXT, category TEXT, image TEXT)');
     b.execute('CREATE INDEX items_id ON items(id)');
     b.execute('CREATE TABLE stocks (item_id INTEGER, warehouse_id INTEGER, qty INTEGER, avg_cost TEXT, PRIMARY KEY (item_id, warehouse_id))');
     // the papers of the day book: from the server ("v:12", "i:3", "e:4") and those still in the outbox ("op:<uuid>")

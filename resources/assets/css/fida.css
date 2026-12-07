@@ -1546,3 +1546,9 @@ div.dt-container .dt-layout-table > .dt-layout-cell, div.dt-container .dt-layout
     .auth-field .form-control { height: 52px; border-radius: 14px; font-size: 16px; }
     .auth-centered { padding-top: calc(var(--safe-top) + 70px); }
 }
+
+/* a picture field: the photo beside the file box */
+.ks-photo { display: flex; gap: 16px; align-items: flex-start; }
+.ks-photo-img { width: 120px; height: 120px; object-fit: contain; border: 1px solid var(--bs-border-color, #e5e0d2); border-radius: 14px; background: #fff; flex: none; }
+.ks-photo-side { flex: 1; min-width: 0; }
+.form-control.is-filled, .form-select.is-filled { border-color: #2f855a; background-color: #f0fbf4; }

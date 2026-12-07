@@ -89,8 +89,12 @@ public sealed class SqliteDb : IDisposable
     private IntPtr _db;
     private readonly object _gate = new();
 
+    /// <summary>The file of the books.</summary>
+    public string Path { get; }
+
     public SqliteDb(string path)
     {
+        Path = path;
         Native.Init();
         // read-write | create | full mutex
         var rc = Native.sqlite3_open_v2(Native.Utf8z(path), out _db, 0x2 | 0x4 | 0x10000, IntPtr.Zero);

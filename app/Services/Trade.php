@@ -57,7 +57,10 @@ class Trade
      * @param  array<int, array{name: string, amount: mixed, account: Account}>  $costs  a purchase only: customs, transport, rent ..., each paid from a money account
      * @param  ?Warehouse  $warehouse  where the goods go to or leave from; the main warehouse of the branch when none is named
      */
-    public static function record(string $kind, Party $party, Currency $currency, string $date, array $lines, mixed $discount = 0, mixed $paid = 0, ?Account $money = null, ?string $due = null, ?string $note = null, array $costs = [], ?Warehouse $warehouse = null): Invoice
+    /**
+     * @param  mixed  $settled  what the caller pays at once with papers of its own (the till: several boxes and currencies), in the currency of the invoice
+     */
+    public static function record(string $kind, Party $party, Currency $currency, string $date, array $lines, mixed $discount = 0, mixed $paid = 0, ?Account $money = null, ?string $due = null, ?string $note = null, array $costs = [], ?Warehouse $warehouse = null, mixed $settled = 0): Invoice
     {
         if (! isset(Invoice::KINDS[$kind])) {
             throw new UserError(__('Unknown kind of invoice.'));
@@ -82,7 +85,7 @@ class Trade
         $quiet = Whatsapp::$quiet;
         Whatsapp::$quiet = true;
         try {
-            $invoice = self::write($kind, $party, $currency, $date, $lines, $discount, $paid, $money, $due, $note, $costs, $warehouse);
+            $invoice = self::write($kind, $party, $currency, $date, $lines, $discount, $paid, $money, $due, $note, $costs, $warehouse, Num::money($settled ?: 0));
         } finally {
             Whatsapp::$quiet = $quiet;
         }
@@ -93,9 +96,9 @@ class Trade
         return $invoice;
     }
 
-    private static function write(string $kind, Party $party, Currency $currency, string $date, array $lines, mixed $discount, mixed $paid, ?Account $money, ?string $due, ?string $note, array $costs, ?Warehouse $warehouse): Invoice
+    private static function write(string $kind, Party $party, Currency $currency, string $date, array $lines, mixed $discount, mixed $paid, ?Account $money, ?string $due, ?string $note, array $costs, ?Warehouse $warehouse, string $settled = '0.00'): Invoice
     {
-        return DB::transaction(function () use ($kind, $party, $currency, $date, $lines, $discount, $paid, $money, $due, $note, $costs, $warehouse) {
+        return DB::transaction(function () use ($kind, $party, $currency, $date, $lines, $discount, $paid, $money, $due, $note, $costs, $warehouse, $settled) {
             $branch = current_branch();
             $warehouse ??= Warehouse::main($branch);
             if ((int) $warehouse->branch_id !== (int) $branch->id || ! $warehouse->is_active) {
@@ -122,10 +125,10 @@ class Trade
             if (! Num::isPositive($total)) {
                 throw new UserError(__('The total of the invoice must be more than zero.'));
             }
-            if (Num::cmp($paid, $total) === 1) {
+            if (Num::cmp(Num::add($paid, $settled), $total) === 1) {
                 throw new UserError(__('What is paid cannot be more than the total.'));
             }
-            if ($party->is_system && Num::cmp($paid, $total) !== 0) {
+            if ($party->is_system && Num::cmp(Num::money(Num::add($paid, $settled)), $total) !== 0) {
                 throw new UserError(__('A cash customer pays in full. For a sale on credit choose the customer.'));
             }
             $baseTotal = Rates::toBase($total, $currency, $branch);
@@ -176,7 +179,7 @@ class Trade
             $invoice = Invoice::create([
                 'warehouse_id' => $warehouse->id, 'costs_total' => $costsBase,
                 'number' => Sequence::next(Invoice::KINDS[$kind][2]), 'kind' => $kind, 'date' => $date, 'party_id' => $party->id, 'currency_id' => $currency->id,
-                'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'base_total' => $baseTotal, 'paid' => $paid,
+                'subtotal' => $subtotal, 'discount' => $discount, 'total' => $total, 'base_total' => $baseTotal, 'paid' => Num::money(Num::add($paid, $settled)),
                 'due_date' => $due, 'note' => $note, 'created_by' => auth()->id(),
             ]);
 
@@ -255,8 +258,8 @@ class Trade
             Alerts::entry(fn () => __(Invoice::KINDS[$kind][0]).' '.$invoice->number.' · '.money($total, $currency->code), $date, $baseTotal, $invoice);
 
             // on credit: the customer may not come to owe more than his limit
-            if ($kind === Invoice::SALE && Num::cmp($paid, $total) === -1 && Num::isPositive($party->credit_limit ?? 0)) {
-                $owes = Num::money(Num::sub(DB::table('account_balances')->whereIn('account_id', $party->accounts()->pluck('id'))->sum('base_balance'), Rates::toBase($paid, $currency, $branch)));
+            if ($kind === Invoice::SALE && Num::cmp(Num::add($paid, $settled), $total) === -1 && Num::isPositive($party->credit_limit ?? 0)) {
+                $owes = Num::money(Num::sub(DB::table('account_balances')->whereIn('account_id', $party->accounts()->pluck('id'))->sum('base_balance'), Rates::toBase(Num::add($paid, $settled), $currency, $branch)));
                 if (Num::cmp($owes, $party->credit_limit) === 1) {
                     throw new UserError(__(':name would owe :amount, more than the credit limit of :limit.', ['name' => $party->name, 'amount' => money($owes), 'limit' => money($party->credit_limit)]));
                 }
@@ -312,6 +315,10 @@ class Trade
             Ledger::voidSource($invoice, $reason);
             if ($invoice->paymentVoucher) {
                 Vouchers::cancel($invoice->paymentVoucher, trim($invoice->number.' '.($reason ?? '')));
+            }
+            // what the till took for it: each box, and the exchanges of other currencies
+            foreach (\App\Models\Voucher::where('reference', 'pos:'.$invoice->id)->whereNull('cancelled_at')->orderByDesc('id')->get() as $voucher) {
+                Vouchers::cancel($voucher, trim($invoice->number.' '.($reason ?? '')));
             }
             audit('cancelled', $invoice, trim($invoice->number.' '.($reason ?? '')));
             Alerts::raise('cancelled', trim($invoice->number.' · '.money($invoice->total, $invoice->currency?->code).' · '.($reason ?? ''), ' ·'), $invoice);

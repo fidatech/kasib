@@ -139,6 +139,40 @@ class AppSyncTest extends TestCase
         $this->getJson('/api/app/pull', ['Authorization' => 'Bearer '.$token])->assertJsonPath('business.plan', 'starter')->assertJsonPath('items', []);
     }
 
+    public function test_the_till_of_the_apps_sells_with_several_boxes_and_currencies(): void
+    {
+        $this->business(['plan' => 'pro']);
+        $with = $this->signIn();
+        $main = \App\Models\Branch::main();
+        $afn = Currency::base();
+        $usd = Currency::where('code', 'USD')->firstOrFail();
+        \App\Services\Rates::set($main, $usd, '70');
+        $rice = Item::create(['name' => 'Rice 5 kg', 'unit' => 'pcs', 'category' => 'Food', 'sale_price' => '700', 'track_stock' => true, 'is_active' => true]);
+        \App\Services\Trade::adjust($rice, '10', '500');
+        $pull = $this->getJson('/api/app/pull', $with)->assertOk();
+        $this->assertSame('Food', collect($pull->json('items'))->firstWhere('id', $rice->id)['category']);
+
+        [$afnBox, $usdBox] = [Accounts::cash($main, $afn), Accounts::cash($main, $usd)];
+        $id = (string) Str::uuid();
+        $r = $this->postJson('/api/app/push', ['operations' => [['id' => $id, 'type' => 'pos_sale', 'data' => [
+            'currency' => $afn->id, 'lines' => [['item' => ['id' => $rice->id], 'qty' => '2', 'price' => '700']],
+            'payments' => [['money' => $usdBox->id, 'amount' => '10'], ['money' => $afnBox->id, 'amount' => '700']],
+        ]]]], $with)->json('results.0');
+        $this->assertSame('done', $r['status'], json_encode($r));
+        $invoice = Invoice::latest('id')->firstOrFail();
+        $this->assertSame($invoice->number, $r['number']);
+        $this->assertSame('1400.00', \App\Support\Num::money($invoice->paid));
+        $this->assertSame(3, \App\Models\Voucher::where('reference', 'pos:'.$invoice->id)->count());
+
+        // a cash customer who does not pay all of it is refused, with the reason
+        $this->postJson('/api/app/push', ['operations' => [['id' => (string) Str::uuid(), 'type' => 'pos_sale', 'data' => [
+            'currency' => $afn->id, 'lines' => [['item' => ['id' => $rice->id], 'qty' => '1', 'price' => '700']], 'payments' => [['money' => $afnBox->id, 'amount' => '100']],
+        ]]]], $with)->assertJsonPath('results.0.status', 'error');
+
+        // the picture of a product
+        $this->get('/api/app/items/'.$rice->id.'/image', $with)->assertNotFound();
+    }
+
     public function test_the_apps_learn_the_last_day_they_may_record_and_an_ended_business_is_refused(): void
     {
         $tenant = $this->business(['plan' => 'pro', 'licence_expires_on' => '2026-11-20']);

@@ -41,7 +41,7 @@ use Illuminate\Validation\ValidationException;
  */
 class AppSync
 {
-    public const TYPES = ['party.save', 'item.save', 'money_in', 'money_out', 'transfer', 'exchange', 'expense', 'income', 'sale', 'purchase', 'sale_return', 'purchase_return', 'cancel', 'rate'];
+    public const TYPES = ['party.save', 'item.save', 'money_in', 'money_out', 'transfer', 'exchange', 'expense', 'income', 'sale', 'purchase', 'sale_return', 'purchase_return', 'pos_sale', 'cancel', 'rate'];
 
     /** Party and item fields a device may change. */
     private const PARTY_FIELDS = ['name', 'phone', 'address', 'notes', 'credit_limit', 'group', 'is_active'];
@@ -169,6 +169,30 @@ class AppSync
                 $money = Num::isPositive($paid) ? self::money($d['money'] ?? null) : null;
                 $warehouse = filled($d['warehouse'] ?? null) ? Warehouse::where('branch_id', current_branch()->id)->findOrFail((int) $d['warehouse']) : null;
                 $invoice = Trade::record($type, $party, $currency, $date, $lines, Num::money($d['discount'] ?? 0), $paid, $money, self::optionalDate($d['due'] ?? null), $note, [], $warehouse);
+
+                return ['done', 'invoice', $invoice->id, $invoice->number, null];
+
+            // a sale at the till of the apps: paid from one or more boxes, in any currency, the rest on the account
+            case 'pos_sale':
+                self::may('transactions.manage');
+                if (Billing::plan(tenant()) !== 'pro') {
+                    throw new UserError(__('Sales and purchases belong to the Pro plan.'));
+                }
+                $party = filled($d['party'] ?? null) ? self::partyRef($d['party']) : null;
+                $currency = Currency::where('is_active', true)->findOrFail((int) ($d['currency'] ?? 0));
+                $lines = [];
+                foreach ((array) ($d['lines'] ?? []) as $line) {
+                    $lines[] = ['item_id' => self::itemRef($line['item'] ?? null)->id, 'qty' => (string) ($line['qty'] ?? 0), 'price' => (string) ($line['price'] ?? 0)];
+                }
+                if (! $lines) {
+                    throw new UserError(__('Add at least one line.'));
+                }
+                $payments = [];
+                foreach ((array) ($d['payments'] ?? []) as $pay) {
+                    $payments[] = ['account' => self::money($pay['money'] ?? null), 'amount' => Num::money($pay['amount'] ?? 0)];
+                }
+                $warehouse = filled($d['warehouse'] ?? null) ? Warehouse::where('branch_id', current_branch()->id)->findOrFail((int) $d['warehouse']) : null;
+                $invoice = \App\Services\Pos::sell($party, $currency, $lines, Num::money($d['discount'] ?? 0), $payments, $date, $note, $warehouse);
 
                 return ['done', 'invoice', $invoice->id, $invoice->number, null];
 

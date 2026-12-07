@@ -38,7 +38,7 @@ if 'useLegacyPackaging' not in text:
     g.write_text(text, encoding='utf-8')
 
 edit('android/app/src/main/AndroidManifest.xml', [
-    ('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application'),
+    ('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <application'),
     (re.compile(r'android:label="[^"]*"'), 'android:label="Kasib"'),
 ])
 

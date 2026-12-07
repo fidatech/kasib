@@ -229,6 +229,9 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
     // a customer reads his own statement from the private link he was sent
     Route::get('s/{token}', [StatementLinkController::class, 'show'])->name('statement.shared')->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:30,1');
 
+    // a receipt of the till sent on WhatsApp: a signed link the customer opens without signing in
+    Route::get('receipt/{id}', [\App\Http\Controllers\PosController::class, 'show'])->name('receipt.show')->middleware('signed')->whereNumber('id');
+
     Route::middleware('guest')->group(function () {
         Route::get('login', [LoginController::class, 'show'])->name('login');
         Route::post('login', [LoginController::class, 'store'])->name('login.store');
@@ -306,7 +309,12 @@ Route::middleware('tenant')->group(function () use ($crud, $paper) {
         $crud('rate-alerts', RateAlertController::class, 'rate-alerts');
         // version 2, the Pro plan: items, sales, purchases and their returns
         Route::middleware('pro')->group(function () use ($crud) {
+            Route::get('pos', [\App\Http\Controllers\PosController::class, 'index'])->name('pos.index');
+            Route::post('pos', [\App\Http\Controllers\PosController::class, 'store'])->name('pos.store');
+            Route::get('pos/receipt/{id}', [\App\Http\Controllers\PosController::class, 'receipt'])->name('pos.receipt')->whereNumber('id');
             Route::get('items/{id}/stock', [ItemController::class, 'stock'])->name('items.stock')->whereNumber('id');
+            Route::get('items/{id}/image', [ItemController::class, 'image'])->name('items.image')->whereNumber('id');
+            Route::post('items/read-photo', [ItemController::class, 'readPhoto'])->name('items.read-photo')->middleware('throttle:30,1');
             Route::post('items/{id}/stock', [ItemController::class, 'count'])->name('items.count')->whereNumber('id');
             $crud('items', ItemController::class, 'items');
             $crud('units', \App\Http\Controllers\UnitController::class, 'units');

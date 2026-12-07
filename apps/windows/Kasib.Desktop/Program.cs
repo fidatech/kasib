@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Drawing.Imaging;
 
 namespace Kasib.Desktop;
@@ -140,7 +141,56 @@ internal static class ShotRunner
             s.Sync().GetAwaiter().GetResult();
             var paper = s.Papers(search: "Windows offline test").FirstOrDefault();
             Log($"synced: waiting {s.Waiting}, error {s.LastError ?? "-"}, number {paper?.S("number") ?? "-"}, status {paper?.S("status") ?? "-"}");
-            File.WriteAllText(Path.Combine(folder, "result.txt"), s.Waiting == 0 && s.LastError == null && paper?.S("number") != null ? "ok" : "failed");
+            var ok = s.Waiting == 0 && s.LastError == null && paper?.S("number") != null;
+
+            // online: the pages of the website in the program, the dashboard with its graphs, Add in a window
+            s.SetLanguage("fa");
+            var menu = Pages.Menu().GetAwaiter().GetResult();
+            var urls = menu?["menu"]?.AsArray().SelectMany(m => m?["children"]?.AsArray().Select(c => c?["url"]?.ToString()) ?? [m?["url"]?.ToString()])
+                .Where(u => u != null && u.StartsWith('/')).Select(u => u!).ToList() ?? [];
+            Log($"menu: {urls.Count} pages");
+            using (var main = new MainForm { WindowState = FormWindowState.Normal, StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), Size = new Size(1366, 800) })
+            {
+                main.Show();
+                Settle(4000);
+                Save(main, folder, $"{++n:00}-fa-dashboard-online");
+                foreach (var url in new[] { "/money-in", "/units", "/reports/trial-balance" }.Concat(urls.Where(u => u.StartsWith("/reports/")).Take(2)).Distinct())
+                {
+                    main.OpenPage(url, url);
+                    Settle(3500);
+                    Save(main, folder, $"{++n:00}-fa-page{url.Replace('/', '-').Replace('?', '-')}");
+                }
+                if (s.IsPro)
+                {
+                    var till = new TillView();
+                    main.OpenView(till);
+                    Settle(2500);
+                    till.AddForShots(3);
+                    Settle(1500);
+                    Save(main, folder, $"{++n:00}-fa-till");
+                    using var pay = new TillPayDialog(s.Items().Take(3).Sum(i => i.SalePrice), s.BaseCurrencyId, null) { StartPosition = FormStartPosition.Manual, Location = new Point(200, 120) };
+                    pay.Show(main);
+                    Settle();
+                    Save(pay, folder, $"{++n:00}-fa-till-pay");
+                    pay.Close();
+                }
+                using (var d = new FormDialog("/units/create", "Units") { StartPosition = FormStartPosition.Manual, Location = new Point(60, 60) })
+                {
+                    d.Show(main);
+                    Settle(3000);
+                    Save(d, folder, $"{++n:00}-fa-page-form");
+                    d.Close();
+                }
+                using (var again = new LoginForm(again: true))
+                {
+                    again.Show(main);
+                    Settle();
+                    Save(again, folder, $"{++n:00}-fa-sign-in-again");
+                    again.Close();
+                }
+                main.Close();
+            }
+            File.WriteAllText(Path.Combine(folder, "result.txt"), ok && urls.Count > 30 ? "ok" : "failed");
         }
         catch (Exception e)
         {
@@ -149,9 +199,9 @@ internal static class ShotRunner
         }
     }
 
-    private static void Settle()
+    private static void Settle(int ms = 800)
     {
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < ms / 40; i++)
         {
             Application.DoEvents();
             Thread.Sleep(40);

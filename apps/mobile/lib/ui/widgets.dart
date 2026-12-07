@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/db.dart';
 import '../core/format.dart';
 import '../core/store.dart';
 import '../core/strings.dart';
@@ -127,6 +128,27 @@ class StatusBadge extends StatelessWidget {
 }
 
 /// Whether the copy on the device is up to date, and a tap to sync now.
+/// The language, always at hand: Dari, Pashto or English.
+class LanguageButton extends StatelessWidget {
+  const LanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+        tooltip: tr('language'),
+        icon: const Icon(Icons.translate, color: kGreen),
+        initialValue: lang,
+        onSelected: (code) async {
+          await Db.setMeta('lang_chosen', '1');
+          await Store.i.setLanguage(code);
+        },
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'fa', child: Text('دری')),
+          PopupMenuItem(value: 'ps', child: Text('پښتو')),
+          PopupMenuItem(value: 'en', child: Text('English')),
+        ],
+      );
+}
+
 class SyncChip extends StatelessWidget {
   const SyncChip({super.key});
 
