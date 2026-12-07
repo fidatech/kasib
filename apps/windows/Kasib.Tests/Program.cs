@@ -133,5 +133,64 @@ if (host != null)
     Check(store.BlockReason != null, "and the check-in counts from that time");
 }
 
+// WhatsApp
+Eq(WhatsApp.Number("0700 123 456"), "93700123456", "an Afghan mobile number for WhatsApp");
+Eq(WhatsApp.Number("+90 532 111 2233"), "905321112233", "a number with its country");
+Eq(WhatsApp.Number("۰۷۹۹۸۸۷۷۶۶"), "93799887766", "persian digits");
+Eq(WhatsApp.Number(""), "", "no number");
+if (host != null)
+{
+    var paper = store.Papers(limit: 200).FirstOrDefault(p => p.S("kind") == "money_in" && p.S("party_key") != null);
+    if (paper != null)
+    {
+        var text = WhatsApp.PaperText(paper);
+        var who = store.PartyByKey(paper.S("party_key")!)!;
+        Check(text.Contains(who.Name) && text.Contains(Fmt.Money(paper.L("amount"))) && text.Contains(store.BusinessName), "the WhatsApp message names the customer, the amount and the business");
+        Check(WhatsApp.Link(who.Phone, text).StartsWith("https://wa.me/"), "the WhatsApp link");
+    }
+    else Check(false, "a Money In paper to tell on WhatsApp");
+}
+
+// a table as an Excel workbook
+{
+    Eq(Xlsx.Number("12,500.00 AFN"), 12500.00m, "an amount with its currency is a number");
+    Eq(Xlsx.Number("(1,200)"), -1200m, "brackets are minus");
+    Eq(Xlsx.Number("۱۲۵٬۰۰۰٫۵"), 125000.5m, "persian digits are a number");
+    Eq(Xlsx.Number("MI-000123"), null, "a paper number stays text");
+    var file = Path.Combine(dir.FullName, "t.xlsx");
+    Xlsx.Write(file, "دفتر روزنامچه", ["No.", "Account", "Amount"], [["MI-1", "کریم", "\u202A1,250.50\u202C AFN"], ["MI-2", "<Ali & Sons>", "300"]], [false, false, true], rtl: true, subtitle: "1405/09/16");
+    using var zip = System.IO.Compression.ZipFile.OpenRead(file);
+    var sheet = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open()).ReadToEnd();
+    Check(sheet.Contains("<v>1250.50</v>") && sheet.Contains("rightToLeft=\"1\"") && sheet.Contains("کریم") && sheet.Contains("&lt;Ali &amp; Sons&gt;"), "the workbook holds the rows, numbers as numbers");
+    Check(zip.GetEntry("xl/styles.xml") != null && zip.GetEntry("[Content_Types].xml") != null, "the workbook has its parts");
+}
+
+// the pages of the website in the program, and their copy for offline
+if (host != null)
+{
+    var menu = await Pages.Menu();
+    var entries = menu!["menu"]!.AsArray().SelectMany(m => m!["children"]?.AsArray().Select(c => c!) ?? (m!["url"] != null ? [m!] : [])).ToList();
+    Check(entries.Count > 30, "the menu of the website: " + entries.Count + " pages");
+    Check(entries.Any(e => e!["url"]!.ToString() == "/units"), "the menu has Units");
+    var units = await Pages.Open("/units");
+    Eq(units["kind"]?.ToString(), "page", "a page opens");
+    var blocks = units["blocks"]!.AsArray();
+    Check(blocks.Any(b => b!["t"]!.ToString() == "header") && blocks.Any(b => b!["t"]!.ToString() == "table"), "the page has its header and table");
+    var add = blocks.First(b => b!["t"]!.ToString() == "header")!["actions"]!.AsArray().First(a => a!["kind"]!.ToString() == "add")!;
+    var form = (await Pages.Open(add["url"]!.ToString()))["blocks"]!.AsArray().First(b => b!["t"]!.ToString() == "form")!;
+    var fields = form["fields"]!.AsArray().Where(f => f!["type"]!.ToString() != "checkbox" || f["checked"]?.GetValue<bool>() == true)
+        .Select(f => new KeyValuePair<string, string>(f!["name"]!.ToString(), f["name"]!.ToString() == "name" ? "Desktop unit " + run : f["value"]?.ToString() ?? "")).ToList();
+    var saved = await Pages.Open(form["action"]!.ToString(), form["method"]!.ToString(), fields, add["url"]!.ToString());
+    Eq(saved["messages"]?[0]?["tone"]?.ToString(), "success", "a record is saved from the program");
+    Check(saved.ToJsonString().Contains("Desktop unit " + run), "and is in the list after it");
+    var kept = Pages.Cached("/units");
+    Check(kept != null, "the page is kept on the computer");
+    var real = Store.I.Host;
+    typeof(Store).GetProperty("Host")!.SetValue(store, "127.0.0.1:9");
+    var offline = await Pages.Open("/units");
+    Check(offline["offline"]?.GetValue<bool>() == true && offline["blocks"] != null, "offline, the kept page still opens");
+    typeof(Store).GetProperty("Host")!.SetValue(store, real);
+}
+
 Console.WriteLine($"{passed} passed, {failed} failed");
 return failed == 0 ? 0 : 1;

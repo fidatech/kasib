@@ -26,15 +26,39 @@ public abstract class View : UserControl
         Search.TextChanged += (_, _) => { _typing.Stop(); _typing.Start(); };
         Grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) Open(Grid.Rows[e.RowIndex]); };
         Grid.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter && Grid.CurrentRow != null) { Open(Grid.CurrentRow); e.SuppressKeyPress = true; } };
+        // every document: print it, keep it as PDF or as Excel
+        var top = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Ui.Paper };
+        Tools.FlowDirection = L.Rtl ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
+        Tools.Dock = L.Rtl ? DockStyle.Left : DockStyle.Right;
+        foreach (var (text, act) in new (string, Action)[] { (L.T("excel"), Export), (L.T("pdf"), Pdf), (L.T("print"), Print) })
+        {
+            var b = new Button { Text = text, AutoSize = true, Height = 30, Margin = new Padding(3, 0, 3, 0), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = Ui.Ink };
+            b.FlatAppearance.BorderColor = Ui.Line;
+            b.Click += (_, _) => act();
+            Tools.Controls.Add(b);
+        }
+        Bar.Dock = DockStyle.Fill;
+        top.Controls.Add(Bar);
+        top.Controls.Add(Tools);
         Controls.Add(Grid);
         Controls.Add(Foot);
-        Controls.Add(Bar);
+        Controls.Add(top);
     }
+
+    /// <summary>Print, PDF and Excel at the end of the bar.</summary>
+    protected readonly FlowLayoutPanel Tools = new() { AutoSize = true, Padding = new Padding(4, 8, 8, 4), WrapContents = false, BackColor = Ui.Paper };
+
+    /// <summary>The line under the title on paper, PDF and Excel (the dates of a report, the totals).</summary>
+    protected virtual string? Subtitle => Foot.Visible && Foot.Text.Length > 0 ? Foot.Text : null;
+
+    /// <summary>The table printed and exported: the grid of the document, or the main table of a page.</summary>
+    protected virtual DataGridView? Printed => Grid;
 
     public abstract void Reload();
     protected virtual void Open(DataGridViewRow row) { }
-    public virtual void Print() => Ui.Print(Grid, Title, FindForm()!);
-    public void Export() => Ui.ExportCsv(Grid, Title, FindForm()!);
+    public virtual void Print() { if (Printed is { } g) Ui.Print(g, Title, FindForm()!, Subtitle); }
+    public virtual void Pdf() { if (Printed is { } g) Ui.Pdf(g, Title, FindForm()!, Subtitle); }
+    public virtual void Export() { if (Printed is { } g) Ui.ExportExcel(g, Title, FindForm()!, Subtitle); }
     public void FocusSearch() { if (Search.Parent != null) { Search.Focus(); Search.SelectAll(); } }
 
     protected Button Btn(string text, Action click, bool primary = false)
@@ -68,103 +92,6 @@ public abstract class View : UserControl
                 if (Equals(r.Tag, key)) { Grid.CurrentCell = r.Cells.Cast<DataGridViewCell>().First(c => c.Visible); break; }
         }
         if (first >= 0 && first < Grid.Rows.Count) Grid.FirstDisplayedScrollingRowIndex = first;
-    }
-}
-
-// ================================================================== dashboard
-
-public sealed class DashboardView : View
-{
-    private readonly TableLayoutPanel _tiles = new() { Dock = DockStyle.Top, Height = 190, ColumnCount = 5, Padding = new Padding(8) };
-    private readonly Label _alert = new() { Dock = DockStyle.Top, Height = 0, BackColor = Color.FromArgb(253, 236, 234), ForeColor = Ui.Red, Padding = new Padding(12, 8, 12, 8), Cursor = Cursors.Hand };
-    private readonly Label _latest = new() { Dock = DockStyle.Top, Height = 34, Padding = new Padding(10, 8, 10, 4), Font = Ui.Title };
-
-    public override string Title => L.T("dashboard");
-
-    public DashboardView()
-    {
-        Bar.Visible = false;
-        for (var i = 0; i < 5; i++) _tiles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
-        _latest.Text = L.T("recent");
-        Controls.Add(_latest);
-        Controls.Add(_tiles);
-        Controls.Add(_alert);
-        Controls.SetChildIndex(Grid, 0);
-        _alert.Click += (_, _) => { if (Store.I.Conflicts.Count > 0) new ConflictsDialog().ShowDialog(FindForm()); else Main.OpenView(new DaybookView()); };
-        Grid.Columns.Add(Ui.Col("date", L.T("col_date"), 70));
-        Grid.Columns.Add(Ui.Col("number", L.T("col_number"), 70));
-        Grid.Columns.Add(Ui.Col("kind", L.T("kind"), 80));
-        Grid.Columns.Add(Ui.Col("party", L.T("col_party"), 160));
-        Grid.Columns.Add(Ui.Col("amount", L.T("col_amount"), 100, true));
-        Grid.Columns.Add(Ui.Col("status", L.T("status"), 80));
-    }
-
-    private static Panel Tile(string title, Color color, Dictionary<int, long> values, Action? click = null)
-    {
-        var p = new Panel { Dock = DockStyle.Fill, Margin = new Padding(6), BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Cursor = click == null ? Cursors.Default : Cursors.Hand };
-        var bar = new Panel { Dock = DockStyle.Top, Height = 5, BackColor = color };
-        var head = new Label { Text = title, Dock = DockStyle.Top, Height = 30, ForeColor = Ui.Muted, Padding = new Padding(10, 8, 10, 0) };
-        var body = new Label
-        {
-            Dock = DockStyle.Fill, Padding = new Padding(10, 4, 10, 4), ForeColor = color, RightToLeft = RightToLeft.No,
-            Font = new Font("Segoe UI", values.Count > 2 ? 11.5f : 15f, FontStyle.Bold),
-            Text = values.Count == 0 ? "0" : string.Join("\n", values.Select(kv => Ui.Money(kv.Value, kv.Key))),
-            TextAlign = L.Rtl ? ContentAlignment.TopRight : ContentAlignment.TopLeft,
-        };
-        p.Controls.Add(body);
-        p.Controls.Add(head);
-        p.Controls.Add(bar);
-        if (click != null) foreach (Control c in new Control[] { p, head, body }) c.Click += (_, _) => click();
-        return p;
-    }
-
-    public override void Reload()
-    {
-        var s = Store.I;
-        var money = new Dictionary<int, long>();
-        foreach (var m in s.MoneyAccounts()) money[m.CurrencyId] = money.GetValueOrDefault(m.CurrencyId) + m.Cents;
-        var owed = new Dictionary<int, long>();
-        var owing = new Dictionary<int, long>();
-        foreach (var p in s.Parties("party"))
-            foreach (var (c, v) in p.Balances)
-            {
-                if (v > 0) owed[c] = owed.GetValueOrDefault(c) + v;
-                if (v < 0) owing[c] = owing.GetValueOrDefault(c) - v;
-            }
-        var inToday = new Dictionary<int, long>();
-        var outToday = new Dictionary<int, long>();
-        foreach (var p in s.Papers(Fmt.Today(), Fmt.Today(), limit: 5000))
-        {
-            if (p.L("cancelled") == 1) continue;
-            var c = p.I("currency_id");
-            if (p.S("kind") is "money_in" or "income") inToday[c] = inToday.GetValueOrDefault(c) + p.L("amount");
-            if (p.S("kind") is "money_out" or "expense") outToday[c] = outToday.GetValueOrDefault(c) + p.L("amount");
-        }
-        foreach (var k in money.Where(kv => kv.Value == 0).Select(kv => kv.Key).ToList()) money.Remove(k);
-
-        _tiles.SuspendLayout();
-        _tiles.Controls.Clear();
-        _tiles.Controls.Add(Tile(L.T("money_held"), Ui.Green, money, () => Main.OpenView(new MoneyReportView())));
-        _tiles.Controls.Add(Tile(L.T("they_owe"), Color.FromArgb(43, 108, 176), owed, () => Main.OpenView(new BalancesReportView(true))));
-        _tiles.Controls.Add(Tile(L.T("you_owe"), Ui.Red, owing, () => Main.OpenView(new BalancesReportView(false))));
-        _tiles.Controls.Add(Tile(L.T("today_in"), Ui.Green, inToday));
-        _tiles.Controls.Add(Tile(L.T("today_out"), Ui.Red, outToday));
-        _tiles.ResumeLayout();
-
-        var rejected = s.Rejected().Count;
-        _alert.Text = rejected > 0 ? $"⚠  {L.T("rejected_title")} ({rejected}) — {L.T("rejected_help")}" : s.Conflicts.Count > 0 ? $"⚠  {L.T("conflicts")} ({s.Conflicts.Count})" : "";
-        _alert.Height = _alert.Text.Length > 0 ? 36 : 0;
-
-        Refill(() =>
-        {
-            foreach (var p in s.Papers(limit: 40)) DaybookView.AddPaperRow(Grid, p, compact: true);
-        });
-        Foot.Text = $"{s.BusinessName}   ·   {s.BranchName}   ·   {Fmt.LongDate(Fmt.Today(), s.Shamsi, L.Rtl)}";
-    }
-
-    protected override void Open(DataGridViewRow row)
-    {
-        if (row.Tag is string key) new PaperDialog(key).ShowDialog(FindForm());
     }
 }
 
@@ -374,7 +301,7 @@ public sealed class StatementView : View
         Foot.Text = $"{L.T("debit")}: {Ui.Ltr(Fmt.Money(debit))}     {L.T("credit")}: {Ui.Ltr(Fmt.Money(credit))}     {L.T("balance")}: {Ui.Money(lines.LastOrDefault()?.Balance ?? 0, cid)}        {L.T("only_recent")}";
     }
 
-    public override void Print() => Ui.Print(Grid, L.T("statement") + " — " + (_party?.Name ?? ""), FindForm()!, _head.Text.Replace("\n", "   ·   "));
+    protected override string? Subtitle => (_party?.Name ?? "") + "   ·   " + _head.Text.Replace("\n", "   ·   ");
 }
 
 // ================================================================== day book
@@ -402,6 +329,14 @@ public sealed class DaybookView : View
         Bar.Controls.Add(_kind);
         Bar.Controls.Add(Search);
         Btn(L.T("open"), () => { if (Grid.CurrentRow != null) Open(Grid.CurrentRow); });
+        // cancelling is done in the paper itself (it asks for the reason)
+        Btn(L.T("cancel_paper"), () => { if (Grid.CurrentRow != null) Open(Grid.CurrentRow); });
+        Btn("✆ " + L.T("whatsapp"), () =>
+        {
+            if (Grid.CurrentRow?.Tag is not string key || Store.I.Paper(key) is not { } paper) return;
+            if (paper.S("kind") is not ("money_in" or "money_out") || paper.S("party_key") is not { } pk) { Ui.Info(FindForm(), L.T("wa_only_money")); return; }
+            Ui.WhatsApp(FindForm()!, Store.I.PartyByKey(pk)?.Phone, WhatsApp.PaperText(paper));
+        });
         _from.ValueChanged += (_, _) => Reload();
         _to.ValueChanged += (_, _) => Reload();
         _kind.SelectedIndexChanged += (_, _) => Reload();
@@ -483,7 +418,7 @@ public sealed class DaybookView : View
         if (row.Tag is string key) new PaperDialog(key).ShowDialog(FindForm());
     }
 
-    public override void Print() => Ui.Print(Grid, L.T("daybook"), FindForm()!, $"{Store.I.Date(_from.Iso)} — {Store.I.Date(_to.Iso)}");
+    protected override string? Subtitle => $"{Store.I.Date(_from.Iso)} — {Store.I.Date(_to.Iso)}";
 }
 
 // ================================================================== items
@@ -711,5 +646,4 @@ public sealed class SummaryReportView : View
         Foot.Text = $"{s.Date(_from.Iso)} — {s.Date(_to.Iso)}";
     }
 
-    public override void Print() => Ui.Print(Grid, Title, FindForm()!, Foot.Text);
 }

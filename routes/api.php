@@ -30,6 +30,8 @@ Route::prefix('app')->group(function () {
         Route::get('pull', [\App\Http\Controllers\Api\AppSyncController::class, 'pull']);
         Route::post('push', [\App\Http\Controllers\Api\AppSyncController::class, 'push']);
         Route::post('logout', [\App\Http\Controllers\Api\AppSyncController::class, 'logout']);
+        Route::get('menu', [\App\Http\Controllers\Api\AppPageController::class, 'menu'])->withoutMiddleware('throttle:60,1')->middleware('throttle:240,1');
+        Route::post('page', [\App\Http\Controllers\Api\AppPageController::class, 'page'])->withoutMiddleware('throttle:60,1')->middleware('throttle:240,1');
         Route::post('conflicts/{id}', [\App\Http\Controllers\Api\AppSyncController::class, 'resolve'])->whereNumber('id');
     });
 });

@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Kasib.Desktop;
 
 /// <summary>
@@ -15,6 +17,10 @@ public sealed class MainForm : Form
     private readonly ToolStripStatusLabel _day = new();
     private readonly System.Windows.Forms.Timer _changed = new() { Interval = 350 };
     private readonly HashSet<View> _stale = [];
+    private readonly TreeView _nav = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, FullRowSelect = true, HideSelection = false, ShowLines = false, ItemHeight = 30, Indent = 14, BackColor = Color.FromArgb(15, 76, 58), ForeColor = Color.White };
+    private readonly TextBox _find = new() { Dock = DockStyle.Top };
+    private readonly Panel _side = new() { Width = 260, BackColor = Color.FromArgb(15, 76, 58) };
+    private JsonObject? _menuData;
     private readonly Label _blocked = new() { Dock = DockStyle.Top, Height = 0, BackColor = Color.FromArgb(192, 57, 43), ForeColor = Color.White, Padding = new Padding(14, 9, 14, 9) };
 
     public MainForm()
@@ -32,11 +38,35 @@ public sealed class MainForm : Form
         BuildTools();
         _status.Items.AddRange(new ToolStripItem[] { _sync, _who, _day });
         _status.BackColor = Color.White;
-        _sync.Click += async (_, _) => await Store.I.Sync();
+        _sync.Click += async (_, _) => { if (Store.I.SignedOutByServer) SignInAgain(); else await Store.I.Sync(); };
         _sync.IsLink = true;
         _sync.LinkBehavior = LinkBehavior.HoverUnderline;
 
+        _side.Dock = L.Rtl ? DockStyle.Right : DockStyle.Left;
+        _nav.RightToLeftLayout = L.Rtl;
+        _nav.RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
+        _nav.Font = Ui.Font;
+        _find.PlaceholderText = L.T("menu_search");
+        _find.Margin = new Padding(8);
+        var findWrap = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(8, 8, 8, 4), BackColor = _side.BackColor };
+        findWrap.Controls.Add(_find);
+        _side.Controls.Add(_nav);
+        _side.Controls.Add(findWrap);
+        _find.TextChanged += (_, _) => FillMenu();
+        _find.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; var first = Leaves(_nav.Nodes).FirstOrDefault(); if (first != null) OpenNode(first); }
+            if (e.KeyCode == Keys.Down) { e.SuppressKeyPress = true; _nav.Focus(); _nav.SelectedNode = Leaves(_nav.Nodes).FirstOrDefault(); }
+        };
+        _nav.NodeMouseClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenNode(e.Node); };
+        _nav.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter && _nav.SelectedNode != null) { e.SuppressKeyPress = true; OpenNode(_nav.SelectedNode); } };
+        _menuData = Pages.Kept();
+        FillMenu();
+        var splitter = new Splitter { Dock = _side.Dock, Width = 3, BackColor = Ui.Line };
+
         Controls.Add(_tabs);
+        Controls.Add(splitter);
+        Controls.Add(_side);
         Controls.Add(_blocked);
         Controls.Add(_tools);
         Controls.Add(_menu);
@@ -218,6 +248,137 @@ public sealed class MainForm : Form
         _tools.Items.Add(new ToolStripSeparator());
         Button(L.T("print"), '', Ui.Muted, () => Current?.Print(), "Ctrl+P");
         Button(L.T("sync_now"), '', Ui.Muted, async () => await s.Sync(), "Ctrl+R");
+
+        // the language, always at hand
+        var lang = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Alignment = ToolStripItemAlignment.Right, AutoSize = false, Width = 110, ToolTipText = L.T("language") };
+        lang.Items.AddRange(new object[] { "دری", "پښتو", "English" });
+        var codes = new[] { "fa", "ps", "en" };
+        lang.SelectedIndex = Math.Max(0, Array.IndexOf(codes, L.Lang));
+        lang.SelectedIndexChanged += (_, _) =>
+        {
+            var code = codes[lang.SelectedIndex];
+            if (code == L.Lang) return;
+            s.SetLanguage(code);
+            s.SetMeta("lang_chosen", "1");
+            BeginInvoke(new Action(Restart));
+        };
+        _tools.Items.Add(lang);
+        _tools.Items.Add(new ToolStripLabel(L.T("language")) { Alignment = ToolStripItemAlignment.Right, ForeColor = Ui.Muted });
+    }
+
+    // ---------------------------------------------------------------- the menu of the website
+
+    private async Task LoadMenu()
+    {
+        if (!Store.I.SignedIn) return;
+        var m = await Pages.Menu();
+        if (m == null || IsDisposed) return;
+        _menuData = m;
+        FillMenu();
+    }
+
+    private static IEnumerable<TreeNode> Leaves(TreeNodeCollection nodes)
+    {
+        foreach (TreeNode n in nodes)
+        {
+            if (n.Tag != null) yield return n;
+            foreach (var c in Leaves(n.Nodes)) yield return c;
+        }
+    }
+
+    /// <summary>The sidebar as on the website: the same pages, names and order, for this user and plan; a word finds a page.</summary>
+    private void FillMenu()
+    {
+        var find = _find.Text.Trim();
+        _nav.BeginUpdate();
+        _nav.Nodes.Clear();
+        var bold = new Font(Ui.Font, FontStyle.Bold);
+        var items = _menuData?["menu"]?.AsArray().OfType<JsonObject>().ToList();
+        if (items == null || items.Count == 0)
+        {
+            // before the first menu came from the server: what the program has itself
+            items =
+            [
+                new JsonObject { ["label"] = L.T("dashboard"), ["url"] = "/" },
+                new JsonObject { ["label"] = L.T("accounts"), ["url"] = "native:accounts" },
+                new JsonObject { ["label"] = L.T("daybook"), ["url"] = "native:daybook" },
+            ];
+        }
+        foreach (var item in items)
+        {
+            if (item["heading"] != null) continue;
+            bool Match(JsonObject x) => find.Length == 0 || (x["label"]?.ToString() ?? "").Contains(find, StringComparison.CurrentCultureIgnoreCase);
+            if (item["children"] is JsonArray children)
+            {
+                var kids = children.OfType<JsonObject>().Where(c => Match(c) || Match(item)).ToList();
+                if (kids.Count == 0) continue;
+                var group = new TreeNode(item["label"]?.ToString() ?? "") { NodeFont = bold, ForeColor = Color.FromArgb(200, 228, 216) };
+                foreach (var c in kids) group.Nodes.Add(new TreeNode("   " + c["label"]) { Tag = c });
+                _nav.Nodes.Add(group);
+                if (find.Length > 0) group.Expand();
+            }
+            else if (Match(item)) _nav.Nodes.Add(new TreeNode(item["label"]?.ToString() ?? "") { Tag = item, NodeFont = bold });
+        }
+        _nav.EndUpdate();
+    }
+
+    private void OpenNode(TreeNode node)
+    {
+        if (node.Tag is not JsonObject item) { if (node.IsExpanded) node.Collapse(); else node.Expand(); return; }
+        var url = item["url"]?.ToString() ?? "/";
+        if (item["external"]?.GetValue<bool>() == true) { Ui.Shell(url); return; }
+        if (url == "native:accounts") { OpenView(new AccountsView()); return; }
+        if (url == "native:daybook") { OpenView(new DaybookView()); return; }
+        OpenPage(url, item["label"]?.ToString()?.Trim() ?? "");
+    }
+
+    /// <summary>A page of the website in a tab of its own, or the window of the program that does the same without internet.</summary>
+    public void OpenPage(string url, string title)
+    {
+        if (url.StartsWith("http://") || url.StartsWith("https://")) { Ui.Shell(url); return; }
+        if (url == "/" || url == "/dashboard") { OpenView(new DashboardView()); return; }
+        if (OpenNative(url, null)) return;
+        OpenView(new PageView(url, title));
+    }
+
+    /// <summary>
+    /// The pages the program has its own window for: the daily papers, recorded without internet, and the
+    /// statement of an account. True when one was opened; "after" runs when it was saved.
+    /// </summary>
+    public bool OpenNative(string url, Action? after)
+    {
+        var s = Store.I;
+        var path = url.Split('?')[0].TrimEnd('/');
+        Form? d = path switch
+        {
+            "/money-in/create" => new MoneyDialog("money_in"),
+            "/money-out/create" => new MoneyDialog("money_out"),
+            "/exchanges/create" when s.Currencies.Count(c => c.IsActive) > 1 => new ExchangeDialog(),
+            "/transfers/create" => new TransferDialog(),
+            "/expenses/create" => new ExpenseDialog("expense"),
+            "/income/create" => new ExpenseDialog("income"),
+            "/trade/sales/create" when s.IsPro => new InvoiceDialog("sale"),
+            "/trade/purchases/create" when s.IsPro => new InvoiceDialog("purchase"),
+            "/trade/sale-returns/create" when s.IsPro => new InvoiceDialog("sale_return"),
+            "/trade/purchase-returns/create" when s.IsPro => new InvoiceDialog("purchase_return"),
+            _ => null,
+        };
+        if (d != null)
+        {
+            Dialog(d);
+            after?.Invoke();
+            return true;
+        }
+        // the statement of an account: /accounts/customers/12/statement
+        var m = System.Text.RegularExpressions.Regex.Match(path, @"^/accounts/[a-z0-9_-]+/(\d+)/statement$");
+        if (m.Success && s.PartyByKey("s:" + m.Groups[1].Value) != null && !url.Contains('?'))
+        {
+            OpenView(new StatementView("s:" + m.Groups[1].Value));
+            return true;
+        }
+        // the till is a screen of its own on the website
+        if (path == "/pos") { Ui.Shell("https://" + s.Host + "/pos"); return true; }
+        return false;
     }
 
     // ---------------------------------------------------------------- documents
@@ -274,13 +435,38 @@ public sealed class MainForm : Form
         }
     }
 
+    private bool _askingSignIn;
+
+    /// <summary>
+    /// The server no longer knows the key of this computer: nothing is removed, the program stays open,
+    /// and the sign-in window comes up with the address and email filled in. Closed without signing in,
+    /// everything can still be looked at; the bar below opens it again.
+    /// </summary>
+    private void SignInAgain()
+    {
+        if (_askingSignIn || !Store.I.SignedOutByServer || Program.Shots || !Visible) return;
+        _askingSignIn = true;
+        try
+        {
+            using var login = new LoginForm(again: true);
+            if (login.ShowDialog(this) == DialogResult.OK)
+            {
+                BuildMenu();
+                BuildTools();
+                Changed();
+            }
+        }
+        finally { _askingSignIn = false; }
+    }
+
     private void Status()
     {
         var s = Store.I;
         if (s.SignedOutByServer)
         {
-            _sync.Text = "⚠ " + L.T("signed_out_server");
+            _sync.Text = "⚠ " + L.T("read_only_until_sign_in");
             _sync.ForeColor = Ui.Red;
+            if (!_askingSignIn && IsHandleCreated) BeginInvoke(new Action(SignInAgain));
         }
         else if (s.Locked)
         {
@@ -355,6 +541,7 @@ public sealed class MainForm : Form
     {
         base.OnShown(e);
         _ = Store.I.Sync();
+        _ = LoadMenu();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

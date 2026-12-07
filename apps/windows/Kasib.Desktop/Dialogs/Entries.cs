@@ -14,6 +14,7 @@ public sealed class MoneyDialog : EntryDialog
     private readonly CheckBox _hasDue = new() { Text = L.T("due"), AutoSize = true };
     private readonly TextBox _note = new();
     private readonly Label _balance = new();
+    private readonly CheckBox _whatsapp = new() { AutoSize = true };
 
     public MoneyDialog(string kind, string? partyKey = null) : base(L.T(kind))
     {
@@ -40,6 +41,10 @@ public sealed class MoneyDialog : EntryDialog
             AddRow("", duePanel);
         }
         AddRow(L.T("note"), _note);
+        _whatsapp.Text = L.T("send_whatsapp_after");
+        _whatsapp.Checked = s.Meta("wa_after_" + kind) == "1";
+        _whatsapp.CheckedChanged += (_, _) => s.SetMeta("wa_after_" + kind, _whatsapp.Checked ? "1" : "0");
+        AddRow("", _whatsapp);
         _party.SelectedIndexChanged += (_, _) => ShowBalance();
         _money.SelectedIndexChanged += (_, _) => ShowBalance();
         ShowBalance();
@@ -63,7 +68,8 @@ public sealed class MoneyDialog : EntryDialog
         if (_money.Value == null) return L.T("choose_money");
         if (!_date.Valid) return L.T("invalid_date");
         if (string.CompareOrdinal(_date.Iso, Fmt.Today()) > 0) return L.T("future_date");
-        Store.I.RecordMoney(_kind, p.Key, _money.Value, _amount.Value.Value, _date.Iso, _note.Text.Trim(), _hasDue.Checked ? _due.Iso : null);
+        var op = Store.I.RecordMoney(_kind, p.Key, _money.Value, _amount.Value.Value, _date.Iso, _note.Text.Trim(), _hasDue.Checked ? _due.Iso : null);
+        if (_whatsapp.Checked && Store.I.Paper("op:" + op) is { } paper) Ui.WhatsApp(this, p.Phone, WhatsApp.PaperText(paper));
         return null;
     }
 

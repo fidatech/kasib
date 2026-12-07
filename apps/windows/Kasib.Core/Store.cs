@@ -247,16 +247,21 @@ public sealed class Store
         var body = new JsonObject { ["email"] = email.Trim(), ["password"] = password, ["device"] = $"Windows computer ({Environment.MachineName})", ["platform"] = "windows" };
         if (!string.IsNullOrWhiteSpace(code)) body["code"] = code.Trim();
         var r = await api.Post("login", body).ConfigureAwait(false);
+        // the same person on the same business signs in again (the server asked for it): everything on the
+        // computer stays, the papers waiting to be sent included. Someone else starts from a clean copy.
+        var same = KeepsBooks(address, email);
         var lang = L.Lang;
-        Schema.Wipe(Db);
+        if (!same) Wipe();
         SetMeta("host", host);
         SetMeta("token", r["token"]!.ToString());
         SetMeta("lang", lang);
         SetMeta("last_host", address.Trim());
+        SetMeta("last_email", email.Trim());
         Host = host;
         Token = r["token"]!.ToString();
         SignedOutByServer = false;
         Locked = false;
+        if (same) await Push().ConfigureAwait(false);
         await Pull().ConfigureAwait(false);
         StartTimer();
         Notify();
@@ -270,11 +275,7 @@ public sealed class Store
         }
         catch (Exception) { /* offline: the device is forgotten here anyway */ }
         _timer?.Dispose();
-        var lang = L.Lang;
-        var last = Meta("last_host");
-        Schema.Wipe(Db);
-        SetMeta("lang", lang);
-        SetMeta("last_host", last);
+        Wipe();
         Host = null;
         Token = null;
         LastSync = null;
@@ -282,6 +283,19 @@ public sealed class Store
         Waiting = 0;
         LoadLists();
         Notify();
+    }
+
+    /// <summary>Would signing in with these keep the books on this computer? Only for the same person on the same business.</summary>
+    public bool KeepsBooks(string address, string email) =>
+        Meta("host") is { } h && h == Api.NormalizeHost(address) && string.Equals(Meta("last_email") ?? Email, email.Trim(), StringComparison.OrdinalIgnoreCase)
+        && Db.One("SELECT COUNT(*) AS n FROM currencies")?.I("n") > 0;
+
+    /// <summary>The books leave the computer; the language, the last address and email and a remembered password stay for the next sign-in.</summary>
+    private void Wipe()
+    {
+        var keep = new[] { "lang", "lang_chosen", "last_host", "last_email", "saved_password", "calendar" }.ToDictionary(k => k, Meta);
+        Schema.Wipe(Db);
+        foreach (var (k, v) in keep) SetMeta(k, v);
     }
 
     // -------------------------------------------------------------- sync
@@ -1047,6 +1061,7 @@ public static class Schema
         foreach (var sql in new[]
         {
             "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
+            "CREATE TABLE IF NOT EXISTS pages (path TEXT, lang TEXT, data TEXT, at TEXT, PRIMARY KEY (path, lang))",
             "CREATE TABLE IF NOT EXISTS currencies (id INTEGER PRIMARY KEY, code TEXT, name TEXT, name_local TEXT, symbol TEXT, is_base INTEGER, is_active INTEGER, sort INTEGER)",
             "CREATE TABLE IF NOT EXISTS rates (currency_id INTEGER PRIMARY KEY, rate TEXT, buy TEXT, sell TEXT, at TEXT)",
             "CREATE TABLE IF NOT EXISTS groups (id INTEGER PRIMARY KEY, key TEXT, name TEXT, name_fa TEXT, name_ps TEXT, type TEXT, is_active INTEGER, sort INTEGER)",
@@ -1074,7 +1089,7 @@ public static class Schema
 
     public static void Wipe(SqliteDb d) => d.Transaction(() =>
     {
-        foreach (var t in new[] { "meta", "currencies", "rates", "groups", "categories", "warehouses", "units", "parties", "accounts", "balances", "openings", "lines", "items", "stocks", "papers", "outbox", "conflicts" })
+        foreach (var t in new[] { "meta", "currencies", "rates", "groups", "categories", "warehouses", "units", "parties", "accounts", "balances", "openings", "lines", "items", "stocks", "papers", "outbox", "conflicts", "pages" })
             d.Exec($"DELETE FROM {t}");
     });
 }
