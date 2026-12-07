@@ -148,6 +148,8 @@ public sealed class TillView : View
         Controls.Add(left);
         Controls.Add(right);
         left.BringToFront();
+        // the cart takes about two fifths of the till, the products the rest
+        Resize += (_, _) => right.Width = Math.Clamp((int)(Width * 0.4), 330, 520);
         HandleCreated += (_, _) => BeginInvoke(new Action(() => _find.Focus()));
     }
 

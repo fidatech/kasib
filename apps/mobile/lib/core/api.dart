@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'strings.dart';
+
 /// Why a call to the server did not work, in words the user can read.
 class ApiError implements Exception {
   ApiError(this.message, {this.status = 0, this.signedOut = false, this.locked = false, this.twoStep = false, this.offline = false});
@@ -48,7 +50,18 @@ class Api {
         'Content-Type': 'application/json',
         'User-Agent': 'KasibApp/2 (${Platform.operatingSystem})',
         if (token != null) 'Authorization': 'Bearer $token',
+        'X-Kasib-Lang': lang,
       };
+
+  /// A file (a picture): its bytes, or null when the server has none.
+  Future<List<int>?> bytes(String path, [Map<String, String>? query]) async {
+    try {
+      final r = await http.get(_uri(path, query), headers: _headers).timeout(const Duration(seconds: 30));
+      return r.statusCode == 200 ? r.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<Map<String, dynamic>> get(String path, [Map<String, String>? query]) => _send(() => http.get(_uri(path, query), headers: _headers));
 
