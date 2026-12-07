@@ -8,6 +8,7 @@ import 'forms.dart';
 import 'home.dart';
 import 'invoice.dart';
 import 'items.dart';
+import 'login.dart';
 import 'more.dart';
 import 'widgets.dart';
 
@@ -90,8 +91,13 @@ class _Banner extends StatelessWidget {
             child: Row(children: [
               const Icon(Icons.warning_amber, color: Colors.white),
               const SizedBox(width: 10),
-              Expanded(child: Text(signedOut ? tr('signed_out_server') : (text ?? tr('locked')), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-              if (signedOut) TextButton(onPressed: () => Store.i.signOut(), child: Text(tr('sign_in'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(signedOut ? tr('read_only_until_sign_in') : (text ?? tr('locked')), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+              // signing in again keeps everything on the phone: it never erases the books by itself
+              if (signedOut)
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage(again: true))),
+                  child: Text(tr('sign_in_again'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                ),
             ]),
           ),
         ),

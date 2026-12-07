@@ -53,6 +53,12 @@ class AppPagesTest extends TestCase
         }
         $this->assertSame([], $failed);
 
+        // in the language of the program
+        $fa = $this->withHeaders($this->key + ['X-Kasib-Lang' => 'fa'])->postJson('/api/app/page', ['path' => '/units']);
+        $this->assertSame(__('Units', [], 'fa'), $fa->json('title'));
+        $this->assertNotSame('Units', $fa->json('title'));
+        $this->withHeaders($this->key + ['X-Kasib-Lang' => 'ps'])->getJson('/api/app/menu')->assertJsonPath('locale', 'ps');
+
         // the doors of the apps and signing out are not opened through here
         $this->page('/logout', 'POST')->assertForbidden();
         $this->page('/api/app/pull')->assertForbidden();

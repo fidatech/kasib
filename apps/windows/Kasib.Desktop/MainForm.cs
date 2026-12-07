@@ -160,6 +160,7 @@ public sealed class MainForm : Form
             Item(L.T("money_in"), () => Dialog(new MoneyDialog("money_in")), Keys.F2, t),
             Item(L.T("money_out"), () => Dialog(new MoneyDialog("money_out")), Keys.F3, t),
             new ToolStripSeparator(),
+            Item(L.T("pos"), () => OpenView(new TillView()), Keys.F11, t && s.IsPro),
             Item(L.T("sale"), () => Dialog(new InvoiceDialog("sale")), Keys.F4, t && s.IsPro),
             Item(L.T("purchase"), () => Dialog(new InvoiceDialog("purchase")), Keys.F5, t && s.IsPro),
             Item(L.T("sale_return"), () => Dialog(new InvoiceDialog("sale_return")), Keys.None, t && s.IsPro),
@@ -235,6 +236,7 @@ public sealed class MainForm : Form
         Button(L.T("money_out"), '', Ui.Red, () => Dialog(new MoneyDialog("money_out")), "F3", t);
         if (s.IsPro)
         {
+            Button(L.T("pos"), '\uE719', Color.FromArgb(19, 111, 99), () => OpenView(new TillView()), "F11", t);
             Button(L.T("sale"), '', Color.FromArgb(43, 108, 176), () => Dialog(new InvoiceDialog("sale")), "F4", t);
             Button(L.T("purchase"), '', Color.FromArgb(107, 70, 193), () => Dialog(new InvoiceDialog("purchase")), "F5", t);
         }
@@ -377,7 +379,7 @@ public sealed class MainForm : Form
             return true;
         }
         // the till is a screen of its own on the website
-        if (path == "/pos") { Ui.Shell("https://" + s.Host + "/pos"); return true; }
+        if (path == "/pos" && s.IsPro) { OpenView(new TillView()); return true; }
         return false;
     }
 

@@ -16,7 +16,9 @@ class SetLocale
     public function handle(Request $request, Closure $next): Response
     {
         $known = array_keys(config('app.locales'));
-        $locale = $request->user()?->locale ?: ($request->hasSession() ? $request->session()->get('locale') : null);
+        // the apps ask for the language they are shown in; then the user's own choice, then the sign-in page
+        $app = $request->headers->get('X-Kasib-Lang');
+        $locale = in_array($app, $known, true) ? $app : ($request->user()?->locale ?: ($request->hasSession() ? $request->session()->get('locale') : null));
 
         if (in_array($locale, $known, true)) {
             app()->setLocale($locale);

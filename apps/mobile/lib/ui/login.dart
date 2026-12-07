@@ -3,13 +3,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
 import '../core/db.dart';
+import '../core/secret.dart';
 import '../core/store.dart';
 import '../core/strings.dart';
 import 'widgets.dart';
 
 /// The first time on a device: the address of the business, the email and the password.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.again = false});
+
+  /// the server asked for a new sign-in: the books stay, the page closes when it is done
+  final bool again;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -24,14 +28,26 @@ class _LoginPageState extends State<LoginPage> {
   bool _busy = false;
   bool _twoStep = false;
   bool _hide = true;
+  bool _remember = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    Db.meta('last_host').then((h) {
-      if (h != null && mounted) setState(() => _host.text = h);
-    });
+    () async {
+      final h = await Db.meta('last_host');
+      final e = await Db.meta('last_email') ?? (Store.i.email.isEmpty ? null : Store.i.email);
+      final p = await Secret.password();
+      if (!mounted) return;
+      setState(() {
+        if (h != null) _host.text = h;
+        if (e != null) _email.text = e;
+        if (p != null) {
+          _password.text = p;
+          _remember = true;
+        }
+      });
+    }();
   }
 
   Future<void> _submit() async {
@@ -40,10 +56,26 @@ class _LoginPageState extends State<LoginPage> {
       _busy = true;
       _error = null;
     });
+    final s = Store.i;
+    if (s.waiting > 0 && !await s.keepsBooks(_host.text, _email.text) && mounted) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(content: Text(tr('other_account_waiting', {'n': s.waiting})), actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('ok'))),
+        ]),
+      );
+      if (go != true) {
+        setState(() => _busy = false);
+        return;
+      }
+    }
     try {
       await Db.setMeta('last_host', _host.text.trim());
-      await Store.i.signIn(_host.text, _email.text, _password.text, code: _twoStep ? _code.text.trim() : null);
+      await s.signIn(_host.text, _email.text, _password.text, code: _twoStep ? _code.text.trim() : null);
       await Db.setMeta('last_host', _host.text.trim());
+      await Secret.remember(_remember ? _password.text : null);
+      if (widget.again && mounted && Navigator.canPop(context)) Navigator.pop(context);
     } on ApiError catch (e) {
       setState(() {
         _twoStep = _twoStep || e.twoStep;
@@ -85,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                     Center(child: ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/logo.png', width: 84, height: 84))),
                     const SizedBox(height: 16),
                     Text(tr('app'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: kGreen)),
-                    Text(tr('welcome'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 15)),
+                    Text(widget.again ? tr('sign_in_again_text') : tr('welcome'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 15)),
                     const SizedBox(height: 28),
                     TextFormField(
                       controller: _host,
@@ -119,6 +151,14 @@ class _LoginPageState extends State<LoginPage> {
                       validator: (v) => (v ?? '').isEmpty ? tr('required') : null,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    CheckboxListTile(
+                      value: _remember,
+                      onChanged: (v) => setState(() => _remember = v ?? false),
+                      title: Text(tr('remember_password')),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
                     if (_twoStep) ...[
                       const SizedBox(height: 14),
                       TextFormField(
@@ -144,7 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                       onPressed: _busy ? null : _submit,
                       child: _busy
                           ? Row(mainAxisSize: MainAxisSize.min, children: [const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)), const SizedBox(width: 10), Text(tr('first_sync'))])
-                          : Text(tr('sign_in')),
+                          : Text(widget.again ? tr('sign_in_again') : tr('sign_in')),
                     ),
                     const SizedBox(height: 14),
                     Text(tr('need_internet_first'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 12.5)),

@@ -22,6 +22,9 @@ class AppDeviceAuth
             return response()->json(['message' => __('Sign in again.'), 'signed_out' => true], 401);
         }
         Auth::guard('web')->setUser($device->user);
+        if (in_array($lang = $request->headers->get('X-Kasib-Lang'), array_keys(config('app.locales')), true)) {
+            app()->setLocale($lang);
+        }
         $request->setUserResolver(fn () => $device->user);
         $request->attributes->set('app_device', $device);
 

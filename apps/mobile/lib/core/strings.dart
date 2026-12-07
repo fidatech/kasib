@@ -235,4 +235,10 @@ const Map<String, List<String>> _s = {
   'device_info': ['Signed in as :name at :business', 'وارد شده به عنوان :name در :business', 'د :name په توګه په :business کې ننوتلی'],
   'about': ['Kasib :version · Fida Technologies', 'کاسب :version · فدا تکنالوژی', 'کاسب :version · فدا ټکنالوژي'],
   'help_offline': ['Everything you record is kept on this device first and sent to the server by itself when there is internet. What others record arrives the same way.', 'هر چه ثبت کنید اول در این دستگاه نگه داشته می‌شود و وقتی انترنت باشد خودش به سرور می‌رود. آنچه دیگران ثبت می‌کنند هم همین‌طور می‌رسد.', 'هر څه چې ثبت کړئ لومړی په دې وسیله کې ساتل کېږي او کله چې انټرنېټ وي پخپله سرور ته ځي. هغه څه چې نور یې ثبتوي هم همداسې راځي.'],
+  // ----- signing in again, a remembered password
+  'remember_password': ['Remember the password on this phone', 'رمز را در این موبایل به یاد داشته باش', 'پټنوم په دې موبایل کې وساته'],
+  'sign_in_again': ['Sign in again', 'دوباره وارد شوید', 'بیا ننوځئ'],
+  'sign_in_again_text': ['The server asked this phone to sign in again. Everything here is kept, the papers waiting to be sent too.', 'سرور از این موبایل خواست دوباره وارد شود. همه چیز در اینجا حفظ است، اسنادی که منتظر ارسال‌اند هم.', 'سرور له دې موبایل وغوښتل چې بیا ننوځي. دلته هر څه ساتل شوي، هغه سندونه هم چې د لېږلو په تمه دي.'],
+  'other_account_waiting': [':n papers of the other account are not sent yet. Signing in with another account removes them from this phone. Go on?', ':n سند حساب دیگر هنوز ارسال نشده. ورود با حساب دیگر آن‌ها را از این موبایل حذف می‌کند. ادامه می‌دهید؟', 'د بل حساب :n سندونه لا نه دي لېږل شوي. په بل حساب ننوتل یې له دې موبایل لرې کوي. دوام ورکوئ؟'],
+  'read_only_until_sign_in': ['Sign in again to send and receive. You can still look at everything.', 'برای ارسال و دریافت دوباره وارد شوید. همه چیز را هنوز می‌توانید ببینید.', 'د لېږلو او ترلاسه کولو لپاره بیا ننوځئ. ټول شیان لا هم لیدلای شئ.'],
 };

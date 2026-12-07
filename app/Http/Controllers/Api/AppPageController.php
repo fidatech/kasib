@@ -99,7 +99,7 @@ class AppPageController extends Controller
     private function open(Request $outer, string $path, string $method, array $fields, array $files, array &$cookies, ?string $from = null): Response
     {
         $server = ['HTTP_HOST' => $outer->getHttpHost(), 'HTTPS' => $outer->isSecure() ? 'on' : 'off', 'REMOTE_ADDR' => $outer->ip(),
-            'HTTP_ACCEPT' => 'text/html', 'HTTP_USER_AGENT' => 'KasibApp/'.$outer->userAgent(), 'HTTP_X_KASIB_APP' => '1',
+            'HTTP_ACCEPT' => 'text/html', 'HTTP_USER_AGENT' => 'KasibApp/'.$outer->userAgent(), 'HTTP_X_KASIB_APP' => '1', 'HTTP_X_KASIB_LANG' => app()->getLocale(),
             'HTTP_ACCEPT_LANGUAGE' => $outer->header('Accept-Language', ''), 'HTTP_REFERER' => $outer->getSchemeAndHttpHost().($from ?? $path)];
         $real = in_array($method, ['PUT', 'PATCH', 'DELETE'], true) ? 'POST' : $method;
         if ($real !== $method) {

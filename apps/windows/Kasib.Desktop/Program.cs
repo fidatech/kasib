@@ -160,6 +160,20 @@ internal static class ShotRunner
                     Settle(3500);
                     Save(main, folder, $"{++n:00}-fa-page{url.Replace('/', '-').Replace('?', '-')}");
                 }
+                if (s.IsPro)
+                {
+                    var till = new TillView();
+                    main.OpenView(till);
+                    Settle(2500);
+                    till.AddForShots(3);
+                    Settle(1500);
+                    Save(main, folder, $"{++n:00}-fa-till");
+                    using var pay = new TillPayDialog(s.Items().Take(3).Sum(i => i.SalePrice), s.BaseCurrencyId, null) { StartPosition = FormStartPosition.Manual, Location = new Point(200, 120) };
+                    pay.Show(main);
+                    Settle();
+                    Save(pay, folder, $"{++n:00}-fa-till-pay");
+                    pay.Close();
+                }
                 using (var d = new FormDialog("/units/create", "Units") { StartPosition = FormStartPosition.Manual, Location = new Point(60, 60) })
                 {
                     d.Show(main);

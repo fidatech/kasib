@@ -407,7 +407,7 @@ public sealed class PageView : View
         for (var i = 0; i < width; i++)
         {
             var isNum = i < num.Count && num[i];
-            var c = Ui.Col("c" + i, i < head.Count ? head[i] : "", isNum ? 100 : 150, isNum);
+            var c = Ui.Col("c" + i, i < head.Count ? head[i] : "", isNum ? 130 : 150, isNum);
             grid.Columns.Add(c);
         }
         void AddRow(JsonObject r, bool bold)
@@ -488,6 +488,9 @@ public sealed class PageView : View
         grid.Tag = box;
         Fit(grid);
         if (grid.Rows.Count > 0) grid.CurrentCell = grid.Rows[0].Cells[0];
+        // the first row is chosen before its buttons can show: shown once more when the table is on screen
+        grid.HandleCreated += (_, _) => ShowRow();
+        ShowRow();
         return box;
     }
 
@@ -715,6 +718,9 @@ public sealed class FormDialog : Form
         var layout = _form.Layout();
         layout.Dock = DockStyle.Top;
         _body.Controls.Add(layout);
+        // as tall as its boxes, within the screen
+        var screen = Screen.FromControl(this).WorkingArea.Height;
+        Height = Math.Clamp(layout.PreferredSize.Height + _buttons.Height + _problem.Height + 90, 300, Math.Max(400, screen - 80));
         foreach (var (text, name, value) in _form.ButtonLabels())
         {
             var save = new Button { Text = text, AutoSize = true, MinimumSize = new Size(130, 34), BackColor = Ui.Green, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };

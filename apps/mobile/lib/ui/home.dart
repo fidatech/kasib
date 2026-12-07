@@ -119,6 +119,7 @@ class _HomePageState extends State<HomePage> with Reloads {
                     Text(s.businessName, style: const TextStyle(color: kMuted)),
                   ]),
                 ),
+                const LanguageButton(),
                 const SyncChip(),
               ]),
               if (_rejected > 0 || s.conflicts.isNotEmpty) ...[

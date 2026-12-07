@@ -251,8 +251,12 @@ class Store extends ChangeNotifier {
     final api = Api(h);
     final device = Platform.isAndroid ? 'Android phone' : (Platform.isWindows ? 'Windows computer (${Platform.localHostname})' : Platform.operatingSystem);
     final r = await api.post('login', {'email': mail.trim(), 'password': password, if (code != null) 'code': code, 'device': device, 'platform': Platform.operatingSystem});
-    await Db.wipe();
+    // the same person on the same business signs in again (the server asked for it): everything on the
+    // phone stays, the papers waiting to be sent too. Someone else starts from a clean copy.
+    final same = await keepsBooks(address, mail);
+    if (!same) await _wipe();
     await Db.setMeta('host', h);
+    await Db.setMeta('last_email', mail.trim());
     await Db.setMeta('token', r['token'] as String);
     await Db.setMeta('lang', lang);
     host = h;
@@ -264,9 +268,31 @@ class Store extends ChangeNotifier {
       lang = ui;
       await Db.setMeta('lang', ui);
     }
+    if (same) await push();
     await pull();
     startTimer();
     notifyListeners();
+  }
+
+  /// Would signing in with these keep the books on this phone? Only for the same person on the same business.
+  Future<bool> keepsBooks(String address, String mail) async {
+    final h = await Db.meta('host');
+    final e = await Db.meta('last_email') ?? email;
+    if (h == null || h != Api.normalizeHost(address) || e.toLowerCase() != mail.trim().toLowerCase()) return false;
+    final n = await Db.db.rawQuery('SELECT COUNT(*) AS n FROM currencies');
+    return ((n.first['n'] as int?) ?? 0) > 0;
+  }
+
+  /// The books leave the phone; the language, the last address and email and the calendar stay for the next sign-in.
+  Future<void> _wipe() async {
+    final keep = <String, String?>{};
+    for (final k in ['lang', 'lang_chosen', 'last_host', 'last_email', 'calendar']) {
+      keep[k] = await Db.meta(k);
+    }
+    await Db.wipe();
+    for (final e in keep.entries) {
+      if (e.value != null) await Db.setMeta(e.key, e.value!);
+    }
   }
 
   Future<void> signOut() async {
@@ -274,9 +300,7 @@ class Store extends ChangeNotifier {
       if (signedIn) await Api(host!, token).post('logout', {});
     } catch (_) {}
     _timer?.cancel();
-    final keepLang = lang;
-    await Db.wipe();
-    await Db.setMeta('lang', keepLang);
+    await _wipe();
     host = null;
     token = null;
     lastSync = null;

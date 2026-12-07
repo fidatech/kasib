@@ -105,6 +105,33 @@ if (host != null)
     Eq(store.PartyByKey(target.Key)!.Balances.GetValueOrDefault(store.BaseCurrencyId), before, "the balance goes back");
 }
 
+// the till of the program: a sale paid in two currencies, recorded offline, sent as one paper
+if (host != null && store.IsPro)
+{
+    var item = store.Items().First(i => i.SalePrice > 0);
+    var usd = store.Currencies.FirstOrDefault(c => c.Code == "USD");
+    var afnBox = store.DefaultMoney()!;
+    var usdBox = usd == null ? null : store.MoneyAccounts(usd.Id).FirstOrDefault();
+    var lines = new List<InvoiceLine> { new(item.Key, 2000, item.SalePrice) };
+    var total = lines.Sum(l => l.Amount);
+    var refused = false;
+    try { store.RecordPos(null, store.BaseCurrencyId, lines, 0, [(afnBox, total / 2)], null, Fmt.Today(), "should not record"); } catch (InvalidOperationException) { refused = true; }
+    Check(refused, "a cash customer at the till pays all of it");
+    var pays = new List<(MoneyAccount, long)>();
+    if (usdBox != null && store.RateOf(usd!.Id) is decimal rate)
+    {
+        var usdCents = (long)Math.Floor(total / 2m / rate);
+        pays.Add((usdBox, usdCents));
+        pays.Add((afnBox, total - store.Convert(usdCents, usd.Id, store.BaseCurrencyId)!.Value));
+    }
+    else pays.Add((afnBox, total));
+    var op = store.RecordPos(null, store.BaseCurrencyId, lines, 0, pays, null, Fmt.Today(), "Desktop till " + run);
+    Check(store.Paper("op:" + op)?.S("kind") == "pos_sale", "the till sale waits on the computer");
+    await store.Sync();
+    var sold = store.Papers(search: "Desktop till " + run).FirstOrDefault();
+    Check(sold?.S("number") is { Length: > 0 }, "the till sale came back with its number: " + (sold?.S("number") ?? store.LastError ?? store.Rejected().FirstOrDefault()?.S("message") ?? "-"));
+}
+
 // the subscription: the app records only while the business is paid and it has checked in lately
 if (host != null)
 {

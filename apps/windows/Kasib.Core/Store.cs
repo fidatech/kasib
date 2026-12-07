@@ -35,6 +35,8 @@ public sealed class Party(Row row)
     public bool IsSystem => Row.L("is_system") == 1;
     public bool IsActive => Row.L("is_active") != 0;
     public bool IsLocal => Key.StartsWith("l:");
+    public string Category => Row.S("category") ?? "";
+    public string? Image => Row.S("image");
     public JsonObject Base => Row.S("base") is { } b ? JsonNode.Parse(b) as JsonObject ?? new JsonObject() : new JsonObject();
 
     /// <summary>currency id → balance in cents as the books hold it: above zero the party owes the business.</summary>
@@ -68,6 +70,8 @@ public sealed class Item(Row row)
     public long? Reorder => Fmt.Thousandths(Row.S("reorder_level"));
     public bool IsActive => Row.L("is_active") != 0;
     public bool IsLocal => Key.StartsWith("l:");
+    public string Category => Row.S("category") ?? "";
+    public string? Image => Row.S("image");
     public JsonObject Base => Row.S("base") is { } b ? JsonNode.Parse(b) as JsonObject ?? new JsonObject() : new JsonObject();
     public long Stock { get; set; }
     public override string ToString() => Name + (Code.Length > 0 ? "  ·  " + Code : "");
@@ -477,6 +481,7 @@ public sealed class Store
             {
                 ["key"] = "s:" + id, ["id"] = id, ["name"] = J.Str(it["name"]), ["code"] = J.Str(it["code"]), ["unit"] = J.Str(it["unit"]), ["sale_price"] = J.Str(it["sale_price"]), ["cost_price"] = J.Str(it["cost_price"]),
                 ["track_stock"] = J.Bool(it["track_stock"]), ["reorder_level"] = J.Str(it["reorder_level"]), ["is_active"] = J.Bool(it["is_active"]), ["notes"] = J.Str(it["notes"]), ["updated_at"] = J.Str(it["updated_at"]), ["local"] = 0, ["base"] = bas.ToJsonString(),
+                ["category"] = J.Str(it["category"]), ["image"] = J.Str(it["image"]),
             }, replace: true);
         }
         if (J.Arr(r, "stocks").Any() || !full) Db.Exec("DELETE FROM stocks");
@@ -566,6 +571,13 @@ public sealed class Store
                     break;
                 case "expense":
                     Add("a:" + money, -Amt("amount"));
+                    break;
+                case "pos_sale":
+                    if (d["party"] != null) Add($"p:{RefKey(d["party"])}:{J.Int(d["currency"])}", Amt("total") - Amt("settled"));
+                    foreach (var pay in (d["payments"] as JsonArray ?? []).OfType<JsonObject>())
+                        Add("a:" + J.Int(pay["money"]), Fmt.Cents(J.Str(pay["amount"])) ?? 0);
+                    foreach (var l in (d["lines"] as JsonArray ?? []).OfType<JsonObject>())
+                        Add("i:" + RefKey(l["item"]), -(Fmt.Thousandths(J.Str(l["qty"])) ?? 0));
                     break;
                 case "sale" or "purchase" or "sale_return" or "purchase_return":
                     var kind = o.S("type");
@@ -758,12 +770,14 @@ public sealed class Store
                 if (type == "transfer") effect = J.Int(d["from"]) == accountId ? -A("amount") : J.Int(d["to"]) == accountId ? A("amount") - A("fee") : 0;
                 if (type == "exchange") effect = J.Int(d["from"]) == accountId ? -A("given") : J.Int(d["to"]) == accountId ? A("received") : 0;
                 if (invoice && money == accountId) effect = sign * A("paid");
+                if (type == "pos_sale") effect = (d["payments"] as JsonArray ?? []).OfType<JsonObject>().Where(x => J.Int(x["money"]) == accountId).Sum(x => Fmt.Cents(J.Str(x["amount"])) ?? 0);
             }
             else if (paper.S("party_key") == p.Key || (d["party"] != null && RefKey(d["party"]) == p.Key))
             {
                 if (type == "money_in" && paper.I("currency_id") == currencyId) effect = -paper.L("amount");
                 if (type == "money_out" && paper.I("currency_id") == currencyId) effect = paper.L("amount");
                 if (invoice && J.Int(d["currency"]) == currencyId) effect = sign * (A("total") - A("paid"));
+                if (type == "pos_sale" && J.Int(d["currency"]) == currencyId) effect = A("total") - A("settled");
             }
             if (effect != 0) outList.Add(new StatementLine(paper.S("date")!, L.T(type) + (paper.S("note") is { Length: > 0 } n ? " · " + n : ""), null, Math.Max(effect, 0), Math.Max(-effect, 0), true));
         }
@@ -912,6 +926,70 @@ public sealed class Store
         });
     }
 
+    /// <summary>What one unit of a currency is worth in the base currency (1 for the base, null without a rate).</summary>
+    public decimal? RateOf(int currencyId)
+    {
+        if (currencyId == BaseCurrencyId) return 1m;
+        return Rates.TryGetValue(currencyId, out var r) && decimal.TryParse(r, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0 ? v : null;
+    }
+
+    /// <summary>
+    /// A sale at the till, without internet: paid from one or more boxes, in any currency, the rest left on the
+    /// account of the customer (a cash customer pays it all). Sent as one paper when there is internet.
+    /// </summary>
+    public string RecordPos(string? partyKey, int currencyId, List<InvoiceLine> lines, long discount, List<(MoneyAccount box, long cents)> payments, int? warehouseId, string date, string note)
+    {
+        var subtotal = lines.Sum(l => l.Amount);
+        var total = subtotal - discount;
+        if (lines.Count == 0) throw new InvalidOperationException(L.T("need_a_product"));
+        var pays = new JsonArray();
+        long settled = 0;
+        foreach (var (box, cents) in payments.Where(p => p.cents > 0))
+        {
+            var worth = Convert(cents, box.CurrencyId, currencyId) ?? throw new InvalidOperationException(L.T("no_rate_for", ("code", Code(box.CurrencyId))));
+            settled += worth;
+            pays.Add(new JsonObject { ["money"] = box.AccountId, ["amount"] = Fmt.PlainMoney(cents), ["worth"] = Fmt.PlainMoney(worth) });
+        }
+        if (partyKey == null && Math.Abs(total - settled) > 100) throw new InvalidOperationException(L.T("cash_customer_pays_all"));
+        if (partyKey == null) settled = total;
+        if (settled > total + 100) throw new InvalidOperationException(L.T("paid_more_than_total"));
+        var jl = new JsonArray();
+        var el = new JsonArray();
+        foreach (var l in lines)
+        {
+            jl.Add(new JsonObject { ["item"] = Ref(l.ItemKey), ["qty"] = Fmt.PlainQty(l.Qty), ["price"] = Fmt.PlainMoney(l.Price) });
+            el.Add(new JsonObject { ["item_key"] = l.ItemKey, ["qty"] = Fmt.PlainQty(l.Qty), ["price"] = Fmt.PlainMoney(l.Price), ["amount"] = Fmt.PlainMoney(l.Amount) });
+        }
+        var d = new JsonObject
+        {
+            ["party"] = partyKey == null ? null : Ref(partyKey), ["currency"] = currencyId, ["discount"] = Fmt.PlainMoney(discount), ["payments"] = pays,
+            ["warehouse"] = warehouseId, ["date"] = date, ["note"] = note, ["total"] = Fmt.PlainMoney(total), ["settled"] = Fmt.PlainMoney(settled), ["lines"] = jl,
+        };
+        return Record("pos_sale", d, new()
+        {
+            ["date"] = date, ["party_key"] = partyKey, ["currency_id"] = currencyId, ["amount"] = total, ["note"] = note, ["account_id"] = payments.FirstOrDefault().box?.AccountId,
+            ["extra"] = new JsonObject { ["subtotal"] = Fmt.PlainMoney(subtotal), ["discount"] = Fmt.PlainMoney(discount), ["paid"] = Fmt.PlainMoney(settled), ["lines"] = el, ["payments"] = pays.DeepClone() }.ToJsonString(),
+        });
+    }
+
+    /// <summary>The small picture of a product, kept beside the books; fetched when there is internet.</summary>
+    public async Task<string?> Picture(Item item)
+    {
+        if (item.Id is not int id || string.IsNullOrEmpty(item.Image)) return null;
+        var dir = Path.Combine(Path.GetDirectoryName(Db.Path) ?? Path.GetTempPath(), "pictures");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, $"{id}-{(uint)item.Image.GetHashCode():x8}.jpg");
+        if (File.Exists(file)) return file;
+        try
+        {
+            var bytes = await new Api(Host!, Token).GetBytes($"items/{id}/image?size=thumb").ConfigureAwait(false);
+            if (bytes == null || bytes.Length == 0) return null;
+            await File.WriteAllBytesAsync(file, bytes).ConfigureAwait(false);
+            return file;
+        }
+        catch (Exception) { return null; }
+    }
+
     /// <summary>A new account (existing == null) or a change to one. Answers the key of the account.</summary>
     public string SaveParty(Party? existing, JsonObject values)
     {
@@ -1041,6 +1119,15 @@ public static class J
         _ => null,
     };
 
+    public static long? Long(JsonNode? n) => n switch
+    {
+        null => null,
+        JsonValue v when v.TryGetValue<long>(out var l) => l,
+        JsonValue v when v.TryGetValue<int>(out var i) => i,
+        JsonValue v when v.TryGetValue<string>(out var s) && long.TryParse(s, out var l2) => l2,
+        _ => null,
+    };
+
     public static bool Bool(JsonNode? n) => n switch
     {
         null => false,
@@ -1085,6 +1172,12 @@ public static class Schema
             "CREATE TABLE IF NOT EXISTS outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT UNIQUE, type TEXT, data TEXT, status TEXT, message TEXT, created_at TEXT, server_type TEXT, server_id INTEGER, number TEXT)",
             "CREATE TABLE IF NOT EXISTS conflicts (id INTEGER PRIMARY KEY, data TEXT)",
         }) d.Exec(sql);
+        // added later: the picture and the shelf of a product
+        foreach (var col in new[] { "category TEXT", "image TEXT" })
+        {
+            try { d.Exec("ALTER TABLE items ADD COLUMN " + col); }
+            catch (Exception) { /* there already */ }
+        }
     }
 
     public static void Wipe(SqliteDb d) => d.Transaction(() =>
