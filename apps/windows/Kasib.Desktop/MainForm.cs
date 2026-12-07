@@ -15,6 +15,7 @@ public sealed class MainForm : Form
     private readonly ToolStripStatusLabel _day = new();
     private readonly System.Windows.Forms.Timer _changed = new() { Interval = 350 };
     private readonly HashSet<View> _stale = [];
+    private readonly Label _blocked = new() { Dock = DockStyle.Top, Height = 0, BackColor = Color.FromArgb(192, 57, 43), ForeColor = Color.White, Padding = new Padding(14, 9, 14, 9) };
 
     public MainForm()
     {
@@ -36,6 +37,7 @@ public sealed class MainForm : Form
         _sync.LinkBehavior = LinkBehavior.HoverUnderline;
 
         Controls.Add(_tabs);
+        Controls.Add(_blocked);
         Controls.Add(_tools);
         Controls.Add(_menu);
         Controls.Add(_status);
@@ -68,6 +70,11 @@ public sealed class MainForm : Form
         FormClosed += (_, _) => Store.I.Changed -= OnStoreChanged;
         OpenView(new DashboardView());
         Status();
+        // the days pass without a sync too: the bar is looked at again every minute
+        var minute = new System.Windows.Forms.Timer { Interval = 60000 };
+        minute.Tick += (_, _) => Status();
+        minute.Start();
+        FormClosed += (_, _) => minute.Dispose();
     }
 
     private View? Current => _tabs.SelectedTab?.Controls.OfType<View>().FirstOrDefault();
@@ -246,7 +253,11 @@ public sealed class MainForm : Form
 
     private void Dialog(Form d)
     {
-        using (d) d.ShowDialog(this);
+        using (d)
+        {
+            if (d is EntryDialog and not SettingsDialog || d is InvoiceDialog) { if (!Ui.MayRecord(this)) return; }
+            d.ShowDialog(this);
+        }
     }
 
     private void Changed()
@@ -296,6 +307,9 @@ public sealed class MainForm : Form
             _sync.Text = "✔ " + L.T("synced_ago", ("when", Ago(s.LastSync)));
             _sync.ForeColor = Ui.Green;
         }
+        var why = s.BlockReason;
+        _blocked.Text = why == null ? "" : "⚠  " + why;
+        _blocked.Height = why == null ? 0 : 40;
         _who.Text = $"{L.T("user")}: {s.UserName}    {L.T("business")}: {s.BusinessName}    {L.T("branch")}: {s.BranchName}";
         _day.Text = Fmt.LongDate(Fmt.Today(), s.Shamsi, L.Rtl);
         Text = $"{L.T("app")} — {s.BusinessName}";

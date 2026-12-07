@@ -253,6 +253,7 @@ public sealed class InvoiceDialog : Form
             System.Media.SystemSounds.Beep.Play();
             return;
         }
+        if (!Ui.MayRecord(this)) return;
         Store.I.RecordInvoice(_kind, WalkIn ? null : _party.Value!.Key, CurrencyId, lines, _discount.Value ?? 0, paid, paid > 0 ? _money.Value : null,
             (_warehouse.SelectedItem as WarehouseItem)?.Id, _date.Iso, _note.Text.Trim());
         DialogResult = DialogResult.OK;

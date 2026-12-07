@@ -216,6 +216,8 @@ public static class L
         ["device_info"] = ["Signed in as :name at :business", "وارد شده به عنوان :name در :business", "د :name په توګه په :business کې ننوتلی"],
         ["about"] = ["Kasib :version · Fida Technologies", "کاسب :version · فدا تکنالوژی", "کاسب :version · فدا ټکنالوژي"],
         ["help_offline"] = ["Everything you record is kept on this device first and sent to the server by itself when there is internet. What others record arrives the same way.", "هر چه ثبت کنید اول در این دستگاه نگه داشته می‌شود و وقتی انترنت باشد خودش به سرور می‌رود. آنچه دیگران ثبت می‌کنند هم همین‌طور می‌رسد.", "هر څه چې ثبت کړئ لومړی په دې وسیله کې ساتل کېږي او کله چې انټرنېټ وي پخپله سرور ته ځي. هغه څه چې نور یې ثبتوي هم همداسې راځي."],
+        ["blocked_ended"] = ["The subscription of this business has ended. You can still see, print and export your books; to record again, renew it on the website.", "اشتراک این کسب‌وکار ختم شده است. دفاتر را هنوز می‌توانید ببینید، چاپ و خروجی بگیرید؛ برای ثبت دوباره، آن را در وبسایت تمدید کنید.", "د دې کاروبار ګډون پای ته رسېدلی. دفترونه لا هم لیدلی، چاپولی او بهر ته اېستلی شئ؛ د بیا ثبت لپاره یې په وېبپاڼه کې نوی کړئ."],
+        ["blocked_sync"] = ["Connect to the internet once: Kasib checks the subscription at least every :days days. Until then you can only see your books.", "یک بار به انترنت وصل شوید: کاسب حداقل هر :days روز اشتراک را بررسی می‌کند. تا آن وقت فقط می‌توانید دفاتر را ببینید.", "یو ځل انټرنېټ ته وصل شئ: کاسب لږ تر لږه هر :days ورځې ګډون ګوري. تر هغه پورې یوازې دفترونه لیدلی شئ."],
         ["file"] = ["File", "فایل", "فایل"],
         ["records"] = ["Records", "ثبت", "ثبت"],
         ["view"] = ["View", "نمایش", "ښودنه"],

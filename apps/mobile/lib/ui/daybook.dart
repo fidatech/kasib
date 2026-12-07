@@ -294,7 +294,10 @@ class _PaperPageState extends State<PaperPage> with Reloads {
                   Text(tr('rejected_help'), style: const TextStyle(color: kMuted, fontSize: 13)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, children: [
-                    OutlinedButton.icon(onPressed: () => s.retry(widget.paperKey.substring(3)), icon: const Icon(Icons.refresh), label: Text(tr('retry'))),
+                    OutlinedButton.icon(
+                        onPressed: () => s.blockReason != null ? snack(context, s.blockReason!, error: true) : s.retry(widget.paperKey.substring(3)),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(tr('retry'))),
                     OutlinedButton.icon(
                       onPressed: () async {
                         await s.cancelPaper(p, '');
@@ -349,6 +352,10 @@ class _PaperPageState extends State<PaperPage> with Reloads {
               icon: const Icon(Icons.block),
               label: Text(widget.paperKey.startsWith('op:') && status == 'pending' ? tr('remove_pending') : tr('cancel_paper')),
               onPressed: () async {
+                if (s.blockReason != null && !(widget.paperKey.startsWith('op:') && status == 'pending')) {
+                  snack(context, s.blockReason!, error: true);
+                  return;
+                }
                 final reason = TextEditingController();
                 final ok = await showDialog<bool>(
                   context: context,

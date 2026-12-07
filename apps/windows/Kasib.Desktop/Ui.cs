@@ -199,6 +199,14 @@ public static class Ui
     public static bool Ask(IWin32Window? owner, string text) =>
         MessageBox.Show(owner, text, L.T("app"), MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, L.Rtl ? MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading : 0) == DialogResult.Yes;
 
+    /// <summary>Whether the app may record now; when not, the user is told why.</summary>
+    public static bool MayRecord(IWin32Window? owner)
+    {
+        if (S.BlockReason is not { } why) return true;
+        Error(owner, why);
+        return false;
+    }
+
     public static Image Logo(int size)
     {
         using var s = typeof(Ui).Assembly.GetManifestResourceStream("logo.png")!;

@@ -91,6 +91,8 @@ const Map<String, List<String>> _s = {
   'rejected_help': ['Fix it and record it again, or remove it.', 'آن را درست کنید و دوباره ثبت کنید، یا حذف کنید.', 'سم یې کړئ او بیا یې ثبت کړئ، یا یې لرې کړئ.'],
   'retry': ['Send again', 'دوباره بفرست', 'بیا یې ولېږه'],
   'signed_out_server': ['This device was signed out. Sign in again.', 'این دستگاه خارج شد. دوباره وارد شوید.', 'دا وسیله وتلې ده. بیا ننوځئ.'],
+  'blocked_ended': ['The subscription of this business has ended. You can still see your books; to record again, renew it on the website.', 'اشتراک این کسب‌وکار ختم شده است. دفاتر را هنوز می‌توانید ببینید؛ برای ثبت دوباره، آن را در وبسایت تمدید کنید.', 'د دې کاروبار ګډون پای ته رسېدلی. دفترونه لا هم لیدلی شئ؛ د بیا ثبت لپاره یې په وېبپاڼه کې نوی کړئ.'],
+  'blocked_sync': ['Connect to the internet once: Kasib checks the subscription at least every :days days. Until then you can only see your books.', 'یک بار به انترنت وصل شوید: کاسب حداقل هر :days روز اشتراک را بررسی می‌کند. تا آن وقت فقط می‌توانید دفاتر را ببینید.', 'یو ځل انټرنېټ ته وصل شئ: کاسب لږ تر لږه هر :days ورځې ګډون ګوري. تر هغه پورې یوازې دفترونه لیدلی شئ.'],
   'locked': ['The subscription of this business has ended. Open the website to renew it.', 'اشتراک این کسب‌وکار ختم شده است. برای تمدید وبسایت را باز کنید.', 'د دې کاروبار ګډون پای ته رسېدلی. د نوي کولو لپاره وېبپاڼه پرانیزئ.'],
 
   // ----- home

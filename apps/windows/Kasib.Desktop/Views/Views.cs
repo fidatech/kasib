@@ -204,6 +204,7 @@ public sealed class AccountsView : View
 
     public void NewAccount()
     {
+        if (!Ui.MayRecord(FindForm())) return;
         using var d = new PartyDialog(groupId: (_group.SelectedItem as Group)?.Id);
         d.ShowDialog(FindForm());
     }
@@ -211,12 +212,14 @@ public sealed class AccountsView : View
     private void Edit()
     {
         if (CurrentKey is not { } key || Store.I.PartyByKey(key) is not { } p) { Ui.Info(FindForm(), L.T("select_row")); return; }
+        if (!Ui.MayRecord(FindForm())) return;
         using var d = new PartyDialog(p);
         d.ShowDialog(FindForm());
     }
 
     private void Record(string kind)
     {
+        if (!Ui.MayRecord(FindForm())) return;
         using var d = new MoneyDialog(kind, CurrentKey);
         d.ShowDialog(FindForm());
     }
@@ -300,7 +303,7 @@ public sealed class StatementView : View
             Btn(L.T("money_in"), () => Record("money_in"));
             Btn(L.T("money_out"), () => Record("money_out"));
         }
-        Btn(L.T("edit"), () => { if (_party != null) { using var d = new PartyDialog(_party); d.ShowDialog(FindForm()); } });
+        Btn(L.T("edit"), () => { if (_party != null && Ui.MayRecord(FindForm())) { using var d = new PartyDialog(_party); d.ShowDialog(FindForm()); } });
         _currency.SelectedIndexChanged += (_, _) => Reload();
         _period.CheckedChanged += (_, _) => { _from.Enabled = _to.Enabled = _period.Checked; Reload(); };
         _from.ValueChanged += (_, _) => Reload();
@@ -320,6 +323,7 @@ public sealed class StatementView : View
 
     private void Record(string kind)
     {
+        if (!Ui.MayRecord(FindForm())) return;
         using var d = new MoneyDialog(kind, _key);
         d.ShowDialog(FindForm());
     }
@@ -497,7 +501,7 @@ public sealed class ItemsView : View
         _all.CheckedChanged += (_, _) => Reload();
         if (Store.I.Can("transactions"))
         {
-            Btn(L.T("new_item"), () => { using var d = new ItemDialog(); d.ShowDialog(FindForm()); }, primary: true);
+            Btn(L.T("new_item"), () => { if (!Ui.MayRecord(FindForm())) return; using var d = new ItemDialog(); d.ShowDialog(FindForm()); }, primary: true);
             Btn(L.T("edit"), () => { if (Grid.CurrentRow != null) Open(Grid.CurrentRow); });
         }
         var code = Store.I.Code(Store.I.BaseCurrencyId);
@@ -533,7 +537,7 @@ public sealed class ItemsView : View
 
     protected override void Open(DataGridViewRow row)
     {
-        if (!Store.I.Can("transactions") || row.Tag is not string key || Store.I.ItemByKey(key) is not { } it) return;
+        if (!Store.I.Can("transactions") || row.Tag is not string key || Store.I.ItemByKey(key) is not { } it || !Ui.MayRecord(FindForm())) return;
         using var d = new ItemDialog(it);
         d.ShowDialog(FindForm());
     }
@@ -570,7 +574,7 @@ public sealed class RatesView : View
     protected override void Open(DataGridViewRow row)
     {
         var s = Store.I;
-        if (!s.Can("days") || row.Tag is not int id) return;
+        if (!s.Can("days") || row.Tag is not int id || !Ui.MayRecord(FindForm())) return;
         var text = Prompt.Ask(FindForm()!, L.T("set_rate"), L.T("rate_of", ("code", s.Code(id)), ("base", s.Code(s.BaseCurrencyId))), s.Rates.GetValueOrDefault(id, ""));
         if (text == null) return;
         var v = Fmt.ParseScaled(text, 6);

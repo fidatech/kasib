@@ -196,6 +196,8 @@ class AppSyncController extends Controller
                 'branch' => ['id' => $branch->id, 'name' => $branch->name, 'name_local' => $branch->name_local],
                 'base_currency_id' => Currency::base()->id, 'address' => request()->getHost(),
                 'licence_days' => tenant()->daysLeft(),
+                // the last day the apps may record without hearing from the server again (the end of the licence and its days of grace)
+                'licence_until' => $this->licenceUntil(),
             ],
             'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'locale' => $user->locale, 'calendar' => $user->calendar, 'is_owner' => $user->isAdmin(),
                 'transaction_limit' => $user->transaction_limit !== null ? (string) $user->transaction_limit : null, 'can' => $abilities],
@@ -228,6 +230,16 @@ class AppSyncController extends Controller
                 'amount' => Num::money($e->amount), 'note' => $e->description, 'cancelled' => $e->cancelled_at !== null, 'at' => $e->created_at?->toIso8601String()])->values(),
             'conflicts' => AppConflict::whereNull('resolved_at')->when(! $user->isAdmin(), fn ($q) => $q->where('user_id', $user->id))->orderBy('id')->limit(200)->get()->map->answer()->values(),
         ]);
+    }
+
+    private function licenceUntil(): ?string
+    {
+        $tenant = tenant();
+        if (\App\Services\Demo::is($tenant) || ! $tenant->licence_expires_on) {
+            return null;
+        }
+
+        return $tenant->licence_expires_on->copy()->addDays(\App\Services\Licence::rules()['grace_days'])->toDateString();
     }
 
     private function source(?string $type): ?string

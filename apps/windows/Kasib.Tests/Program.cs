@@ -46,6 +46,7 @@ store.SetMeta("x", "یک");
 Eq(store.Meta("x"), "یک", "sqlite keeps unicode");
 
 var host = Environment.GetEnvironmentVariable("KASIB_TEST_HOST");
+var run = Guid.NewGuid().ToString("N")[..6];
 if (host != null)
 {
     await store.SignIn(host, "demo@kasib.af", "demo1234");
@@ -72,16 +73,16 @@ if (host != null)
     var target = customers.First(p => !p.IsSystem);
     var before = target.Balances.GetValueOrDefault(store.BaseCurrencyId);
     var cashBefore = money!.Cents;
-    store.RecordMoney("money_in", target.Key, money, 125000, Fmt.Today(), "Desktop offline test");
+    store.RecordMoney("money_in", target.Key, money, 125000, Fmt.Today(), "Desktop offline test " + run);
     Eq(store.Waiting, 1, "one waiting");
     Eq(store.PartyByKey(target.Key)!.Balances.GetValueOrDefault(store.BaseCurrencyId), before - 125000, "the customer's balance moves at once");
     Eq(store.DefaultMoney()!.Cents, cashBefore + 125000, "the cash moves at once");
     Check(store.Statement(target, store.BaseCurrencyId).Any(l => l.Pending && l.Credit == 125000), "the statement shows it as waiting");
-    var key = store.SaveParty(null, new JsonObject { ["name"] = "Desktop Customer", ["phone"] = "0700000002", ["group"] = store.Groups.First(g => g.Key == "customers").Id });
+    var key = store.SaveParty(null, new JsonObject { ["name"] = "Desktop Customer " + run, ["phone"] = "0700000002", ["group"] = store.Groups.First(g => g.Key == "customers").Id });
     if (store.IsPro)
     {
         var it = store.Items().First(i => i.SalePrice > 0);
-        store.RecordInvoice("sale", key, store.BaseCurrencyId, [new InvoiceLine(it.Key, 2000, it.SalePrice)], 0, it.SalePrice * 2, money, null, Fmt.Today(), "Desktop sale");
+        store.RecordInvoice("sale", key, store.BaseCurrencyId, [new InvoiceLine(it.Key, 2000, it.SalePrice)], 0, it.SalePrice * 2, money, null, Fmt.Today(), "Desktop sale " + run);
     }
     await store.Sync();
     Check(store.Offline, "offline is noticed");
@@ -91,17 +92,45 @@ if (host != null)
     Eq(store.LastError, null, "no error");
     Eq(store.Waiting, 0, "nothing waiting");
     Eq(store.Rejected().Count, 0, "nothing rejected: " + string.Join(", ", store.Rejected().Select(r => r.S("message"))));
-    var paper = store.Papers(search: "Desktop offline test").SingleOrDefault();
+    var paper = store.Papers(search: "Desktop offline test " + run).SingleOrDefault();
     Check(paper?.S("number") != null && paper.S("status") == "synced", "the paper came back with its number");
-    Check(store.Parties(search: "Desktop Customer").Single().Key.StartsWith("s:"), "the new customer has its server number");
+    Check(store.Parties(search: "Desktop Customer " + run).Single().Key.StartsWith("s:"), "the new customer has its server number");
     Eq(store.PartyByKey(target.Key)!.Balances.GetValueOrDefault(store.BaseCurrencyId), before - 125000, "the balance from the server agrees");
-    if (store.IsPro) Check(store.Papers(search: "Desktop sale").Single().S("number")!.Length > 0, "the sale came back with its number");
+    if (store.IsPro) Check(store.Papers(search: "Desktop sale " + run).Single().S("number")!.Length > 0, "the sale came back with its number");
 
     // cancelling it on the server
-    store.CancelPaper(store.Papers(search: "Desktop offline test").Single(), "test");
+    store.CancelPaper(store.Papers(search: "Desktop offline test " + run).Single(), "test");
     await store.Sync();
-    Check(store.Papers(search: "Desktop offline test").Single().L("cancelled") == 1, "cancelled on the server");
+    Check(store.Papers(search: "Desktop offline test " + run).Single().L("cancelled") == 1, "cancelled on the server");
     Eq(store.PartyByKey(target.Key)!.Balances.GetValueOrDefault(store.BaseCurrencyId), before, "the balance goes back");
+}
+
+// the subscription: the app records only while the business is paid and it has checked in lately
+if (host != null)
+{
+    var t = typeof(Store);
+    var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    Eq(store.BlockReason, null, "a paid business that just synced may record");
+    var money2 = store.DefaultMoney()!;
+    var someone = store.Parties("party").First(p => !p.IsSystem);
+
+    t.GetProperty("LicenceUntil")!.SetValue(store, Fmt.Iso(DateTime.Today.AddDays(-1)));
+    Check(store.BlockReason == L.T("blocked_ended"), "after the last day: blocked");
+    var refused = false;
+    try { store.RecordMoney("money_in", someone.Key, money2, 100, Fmt.Today(), "should not record"); } catch (LicenceException) { refused = true; }
+    Check(refused, "recording is refused after the last day");
+    Eq(store.Papers(search: "should not record").Count, 0, "nothing was recorded");
+    t.GetProperty("LicenceUntil")!.SetValue(store, null);
+
+    t.GetField("_confirmed", flags)!.SetValue(store, DateTime.Now.AddDays(-(Store.CheckInDays + 1)));
+    Check(store.BlockReason?.Contains(Store.CheckInDays.ToString()) == true, "no check-in for too long: blocked");
+    t.GetField("_confirmed", flags)!.SetValue(store, DateTime.Now);
+    Eq(store.BlockReason, null, "checked in again: may record");
+
+    // a clock turned back: the app keeps the latest time it has seen
+    t.GetField("_seenAtStart", flags)!.SetValue(store, DateTime.Now.AddDays(30));
+    Check(store.Now > DateTime.Now.AddDays(29), "time does not go back with the clock");
+    Check(store.BlockReason != null, "and the check-in counts from that time");
 }
 
 Console.WriteLine($"{passed} passed, {failed} failed");
