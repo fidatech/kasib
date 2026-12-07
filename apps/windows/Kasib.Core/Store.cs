@@ -142,6 +142,13 @@ public sealed class Store
 
     private Dictionary<string, long> _effects = [];
 
+    // the subscription: the last day the app may record, and the clock it trusts
+    public const int CheckInDays = 7;
+    public string? LicenceUntil { get; private set; }
+    private DateTime? _confirmed;                         // the server's time at the last pull
+    private DateTime _seenAtStart = DateTime.MinValue;    // the latest time ever seen, when the program started
+    private readonly System.Diagnostics.Stopwatch _running = System.Diagnostics.Stopwatch.StartNew();
+
     /// <summary>Raised (on any thread) when the copy on the computer changed or the sync state moved.</summary>
     public event Action? Changed;
 
@@ -172,6 +179,10 @@ public sealed class Store
         if (Meta("session") is { } s) ReadSession(JsonNode.Parse(s)!.AsObject());
         LastSync = Meta("last_sync") is { } ls && DateTime.TryParse(ls, null, System.Globalization.DateTimeStyles.RoundtripKind, out var d) ? d : null;
         Shamsi = (Meta("calendar") ?? "shamsi") == "shamsi";
+        LicenceUntil = Meta("licence_until");
+        _confirmed = Meta("confirmed") is { } cf && DateTime.TryParse(cf, null, System.Globalization.DateTimeStyles.RoundtripKind, out var cd) ? cd : null;
+        _seenAtStart = Meta("seen") is { } sn && DateTime.TryParse(sn, null, System.Globalization.DateTimeStyles.RoundtripKind, out var sd) ? sd : DateTime.MinValue;
+        _running.Restart();
         LoadLists();
         RefreshEffects();
         if (SignedIn) StartTimer();
@@ -493,6 +504,14 @@ public sealed class Store
         }
         Db.Exec("DELETE FROM outbox WHERE status = 'sent'");
         SetMeta("since", J.Str(r["server_time"]));
+        LicenceUntil = J.Str(r["business"]?["licence_until"]);
+        SetMeta("licence_until", LicenceUntil);
+        if (DateTime.TryParse(J.Str(r["server_time"]), null, System.Globalization.DateTimeStyles.RoundtripKind, out var st))
+        {
+            _confirmed = st.ToLocalTime();
+            SetMeta("confirmed", _confirmed.Value.ToString("o"));
+            if (_confirmed.Value > _seenAtStart + _running.Elapsed) { _seenAtStart = _confirmed.Value; _running.Restart(); }
+        }
         SetMeta("line", (J.Int(r["line"]) ?? 0).ToString());
     }
 
@@ -560,6 +579,50 @@ public sealed class Store
     }
 
     public static JsonObject Ref(string key) => key.StartsWith("s:") ? new JsonObject { ["id"] = int.Parse(key[2..]) } : new JsonObject { ["op"] = key[2..] };
+
+    // -------------------------------------------------------------- the subscription
+
+    /// <summary>
+    /// The time the app goes by: the computer's clock, but never earlier than the latest time it has
+    /// seen (its own or the server's) plus the time it has been running since. A clock turned back
+    /// does not stop the days from counting.
+    /// </summary>
+    public DateTime Now
+    {
+        get
+        {
+            var trusted = _seenAtStart == DateTime.MinValue ? DateTime.Now : _seenAtStart + _running.Elapsed;
+            var now = DateTime.Now > trusted ? DateTime.Now : trusted;
+            if (now - _seenAtStart > TimeSpan.FromMinutes(5) || _seenAtStart == DateTime.MinValue)
+            {
+                _seenAtStart = now;
+                _running.Restart();
+                try { SetMeta("seen", now.ToString("o")); } catch (Exception) { /* the next look writes it */ }
+            }
+            return now;
+        }
+    }
+
+    /// <summary>Why the app may only show the books now (null: it may record).</summary>
+    public string? BlockReason
+    {
+        get
+        {
+            if (!SignedIn) return null;
+            if (Locked) return L.T("locked");
+            var now = Now;
+            if (LicenceUntil != null && string.CompareOrdinal(Fmt.Iso(now), LicenceUntil) > 0) return L.T("blocked_ended");
+            if (_confirmed == null || now - _confirmed.Value > TimeSpan.FromDays(CheckInDays)) return L.T("blocked_sync", ("days", CheckInDays));
+            return null;
+        }
+    }
+
+    public bool MayRecord => BlockReason == null;
+
+    private void Guard()
+    {
+        if (BlockReason is { } why) throw new LicenceException(why);
+    }
 
     // -------------------------------------------------------------- reading
 
@@ -774,6 +837,7 @@ public sealed class Store
 
     private string Record(string type, JsonObject data, Dictionary<string, object?>? paper = null)
     {
+        Guard();
         var uuid = Guid.NewGuid().ToString();
         var now = DateTime.Now.ToString("o");
         Db.Transaction(() =>
@@ -837,6 +901,7 @@ public sealed class Store
     /// <summary>A new account (existing == null) or a change to one. Answers the key of the account.</summary>
     public string SaveParty(Party? existing, JsonObject values)
     {
+        Guard();
         if (existing == null)
         {
             var uuid = Guid.NewGuid().ToString();
@@ -864,6 +929,7 @@ public sealed class Store
 
     public string SaveItem(Item? existing, JsonObject values)
     {
+        Guard();
         if (existing == null)
         {
             var uuid = Guid.NewGuid().ToString();
@@ -891,6 +957,7 @@ public sealed class Store
 
     public void SetRate(int currencyId, string rate)
     {
+        Guard();
         Db.Exec("INSERT OR REPLACE INTO rates (currency_id, rate, at) VALUES (?, ?, ?)", currencyId, rate, DateTime.Now.ToString("o"));
         Rates[currencyId] = rate;
         Record("rate", new JsonObject { ["currency"] = currencyId, ["rate"] = rate });
@@ -915,6 +982,7 @@ public sealed class Store
             Record("cancel", new JsonObject { ["paper"] = new JsonObject { ["op"] = uuid }, ["reason"] = reason });
             return;
         }
+        Guard();
         var type = key[0] switch { 'v' => "voucher", 'i' => "invoice", _ => "expense" };
         Db.Exec("UPDATE papers SET status = 'cancel_pending' WHERE key = ?", key);
         Record("cancel", new JsonObject { ["paper"] = new JsonObject { ["type"] = type, ["id"] = int.Parse(key[2..]) }, ["reason"] = reason });
@@ -935,6 +1003,9 @@ public sealed class Store
         await Sync().ConfigureAwait(false);
     }
 }
+
+/// <summary>The app may not record now (the subscription ended, or it has not checked in for too long).</summary>
+public sealed class LicenceException(string message) : Exception(message);
 
 /// <summary>Reading JSON values the server sends as numbers, strings or booleans.</summary>
 public static class J

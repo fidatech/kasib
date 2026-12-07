@@ -109,6 +109,14 @@ class InvoiceLine {
   int get amount => timesQty(price, qty);
 }
 
+/// The app may not record now: the subscription ended, or it has not checked in for too long.
+class LicenceBlocked implements Exception {
+  LicenceBlocked(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 // ------------------------------------------------------------------ the store
 
 /// Everything the screens need, read from the copy on the device, and the sync with the server.
@@ -157,6 +165,13 @@ class Store extends ChangeNotifier {
   // what is waiting in the outbox, added to the balances the server gave
   Map<String, int> _effects = {};
 
+  // the subscription: the last day the app may record, and the clock it trusts
+  static const checkInDays = 7;
+  String? licenceUntil;
+  DateTime? _confirmed; // the server's time at the last pull
+  DateTime? _seenAtStart; // the latest time ever seen, when the app started
+  final Stopwatch _running = Stopwatch()..start();
+
   bool get signedIn => token != null && host != null;
   bool get isPro => plan == 'pro';
   Currency? get base => currencyById[baseCurrencyId];
@@ -183,6 +198,10 @@ class Store extends ChangeNotifier {
     final last = await Db.meta('last_sync');
     lastSync = last == null ? null : DateTime.tryParse(last);
     shamsi = (await Db.meta('calendar') ?? 'shamsi') == 'shamsi';
+    licenceUntil = await Db.meta('licence_until');
+    _confirmed = DateTime.tryParse(await Db.meta('confirmed') ?? '');
+    _seenAtStart = DateTime.tryParse(await Db.meta('seen') ?? '');
+    _running.reset();
     await _loadLists();
     await refreshEffects();
     if (signedIn) startTimer();
@@ -479,6 +498,17 @@ class Store extends ChangeNotifier {
       }
       await t.delete('outbox', where: "status = 'sent'");
       await Db.setMeta('since', r['server_time'] as String, on: t);
+      licenceUntil = r['business']?['licence_until'] as String?;
+      await Db.setMeta('licence_until', licenceUntil, on: t);
+      final st = DateTime.tryParse(r['server_time'] as String? ?? '')?.toLocal();
+      if (st != null) {
+        _confirmed = st;
+        await Db.setMeta('confirmed', st.toIso8601String(), on: t);
+        if (_seenAtStart == null || st.isAfter(_seenAtStart!.add(_running.elapsed))) {
+          _seenAtStart = st;
+          _running.reset();
+        }
+      }
       await Db.setMeta('line', '${r['line'] ?? 0}', on: t);
     });
   }
@@ -544,6 +574,40 @@ class Store extends ChangeNotifier {
   }
 
   Map<String, Object> ref(String key) => key.startsWith('s:') ? {'id': int.parse(key.substring(2))} : {'op': key.substring(2)};
+
+  // -------------------------------------------------------------- the subscription
+
+  /// The time the app goes by: the phone's clock, but never earlier than the latest time it has seen
+  /// (its own or the server's) plus the time it has been running since. A clock turned back does not
+  /// stop the days from counting.
+  DateTime get now {
+    final wall = DateTime.now();
+    final trusted = _seenAtStart == null ? wall : _seenAtStart!.add(_running.elapsed);
+    final n = wall.isAfter(trusted) ? wall : trusted;
+    if (_seenAtStart == null || n.difference(_seenAtStart!) > const Duration(minutes: 5)) {
+      _seenAtStart = n;
+      _running.reset();
+      Db.setMeta('seen', n.toIso8601String());
+    }
+    return n;
+  }
+
+  /// Why the app may only show the books now (null: it may record).
+  String? get blockReason {
+    if (!signedIn) return null;
+    if (locked) return tr('locked');
+    final n = now;
+    if (licenceUntil != null && isoDate(n).compareTo(licenceUntil!) > 0) return tr('blocked_ended');
+    if (_confirmed == null || n.difference(_confirmed!) > const Duration(days: checkInDays)) return tr('blocked_sync', {'days': checkInDays});
+    return null;
+  }
+
+  bool get mayRecord => blockReason == null;
+
+  void _guard() {
+    final why = blockReason;
+    if (why != null) throw LicenceBlocked(why);
+  }
 
   // -------------------------------------------------------------- reading
 
@@ -746,6 +810,7 @@ class Store extends ChangeNotifier {
   // -------------------------------------------------------------- recording
 
   Future<String> _record(String type, Map<String, Object?> data, {Map<String, Object?>? paper}) async {
+    _guard();
     final uuid = _uuid.v4();
     await Db.db.transaction((t) async {
       await t.insert('outbox', {'uuid': uuid, 'type': type, 'data': jsonEncode(data), 'status': 'pending', 'created_at': DateTime.now().toIso8601String()});
@@ -788,6 +853,7 @@ class Store extends ChangeNotifier {
 
   /// A new customer (existing == null) or a change to one. Answers the key of the customer.
   Future<String> saveParty(Party? existing, Map<String, Object?> values) async {
+    _guard();
     if (existing == null) {
       final uuid = _uuid.v4();
       await Db.db.insert('parties', {'key': 'l:$uuid', 'id': null, 'group_id': values['group'], 'name': values['name'], 'phone': values['phone'], 'address': values['address'],
@@ -815,6 +881,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<String> saveItem(Item? existing, Map<String, Object?> values) async {
+    _guard();
     if (existing == null) {
       final uuid = _uuid.v4();
       await Db.db.insert('items', {'key': 'l:$uuid', 'name': values['name'], 'code': values['code'], 'unit': values['unit'], 'sale_price': values['sale_price'], 'cost_price': values['cost_price'],
@@ -842,6 +909,7 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> setRate(int currencyId, String rate) async {
+    _guard();
     await Db.db.insert('rates', {'currency_id': currencyId, 'rate': rate, 'at': DateTime.now().toIso8601String()}, conflictAlgorithm: ConflictAlgorithm.replace);
     rates[currencyId] = rate;
     await _record('rate', {'currency': currencyId, 'rate': rate});
@@ -860,9 +928,11 @@ class Store extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      _guard();
       await _record('cancel', {'paper': {'op': uuid}, 'reason': reason});
       return;
     }
+    _guard();
     final type = {'v': 'voucher', 'i': 'invoice', 'e': 'expense'}[key[0]]!;
     await Db.db.update('papers', {'status': 'cancel_pending'}, where: 'key = ?', whereArgs: [key]);
     await _record('cancel', {'paper': {'type': type, 'id': int.parse(key.substring(2))}, 'reason': reason});
@@ -870,6 +940,7 @@ class Store extends ChangeNotifier {
 
   /// A paper the server did not accept goes back to waiting (after the cause was fixed on the website).
   Future<void> retry(String uuid) async {
+    _guard();
     await Db.db.update('outbox', {'status': 'pending', 'message': null}, where: 'uuid = ?', whereArgs: [uuid]);
     await Db.db.update('papers', {'status': 'pending', 'message': null}, where: 'key = ?', whereArgs: ['op:$uuid']);
     await refreshEffects();

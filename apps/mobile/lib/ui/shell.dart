@@ -35,7 +35,8 @@ class _ShellState extends State<Shell> {
     if (_tab >= tabs.length) _tab = 0;
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final body = Column(children: [
-      if (s.signedOutByServer || s.locked) _Banner(signedOut: s.signedOutByServer),
+      if (s.signedOutByServer || s.locked) _Banner(signedOut: s.signedOutByServer)
+      else if (s.blockReason != null) _Banner(signedOut: false, text: s.blockReason),
       Expanded(child: IndexedStack(index: _tab, children: [for (final t in tabs) t.$4])),
     ]);
     final fab = FloatingActionButton.extended(
@@ -75,8 +76,9 @@ class _ShellState extends State<Shell> {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.signedOut});
+  const _Banner({required this.signedOut, this.text});
   final bool signedOut;
+  final String? text;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -88,7 +90,7 @@ class _Banner extends StatelessWidget {
             child: Row(children: [
               const Icon(Icons.warning_amber, color: Colors.white),
               const SizedBox(width: 10),
-              Expanded(child: Text(signedOut ? tr('signed_out_server') : tr('locked'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(signedOut ? tr('signed_out_server') : (text ?? tr('locked')), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
               if (signedOut) TextButton(onPressed: () => Store.i.signOut(), child: Text(tr('sign_in'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
             ]),
           ),
@@ -99,6 +101,11 @@ class _Banner extends StatelessWidget {
 /// What can be recorded, as big buttons: the things done every day first.
 void showRecordSheet(BuildContext context, {String? partyKey}) {
   final s = Store.i;
+  final why = s.blockReason;
+  if (why != null) {
+    showDialog(context: context, builder: (c) => AlertDialog(content: Text(why), actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('ok')))]));
+    return;
+  }
   final actions = <(IconData, String, Color, Widget Function())>[
     if (s.can('transactions')) (Icons.south_west, tr('money_in'), kGreen, () => MoneyForm(kind: 'money_in', partyKey: partyKey)),
     if (s.can('transactions')) (Icons.north_east, tr('money_out'), kRed, () => MoneyForm(kind: 'money_out', partyKey: partyKey)),

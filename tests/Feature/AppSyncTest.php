@@ -47,7 +47,7 @@ class AppSyncTest extends TestCase
         $with = $this->signIn();
 
         // the first pull: the lists, the balances and the lines of the books
-        $first = $this->getJson('/api/app/pull', $with)->assertOk()->assertJsonPath('full', true)->assertJsonPath('business.plan', 'pro')->assertJsonPath('user.is_owner', true);
+        $first = $this->getJson('/api/app/pull', $with)->assertOk()->assertJsonPath('full', true)->assertJsonPath('business.licence_until', null)->assertJsonPath('business.plan', 'pro')->assertJsonPath('user.is_owner', true);
         $this->assertContains('Old customer', collect($first->json('parties'))->pluck('name')->all());
         $this->assertTrue(collect($first->json('accounts'))->contains(fn ($a) => $a['id'] === $cash->id && $a['money']));
         $this->assertSame('1000.00', collect($first->json('balances'))->firstWhere('account_id', $cash->id)['balance']);
@@ -137,6 +137,16 @@ class AppSyncTest extends TestCase
         $this->postJson('/api/app/push', ['operations' => [['id' => (string) Str::uuid(), 'type' => 'item.save', 'data' => ['after' => ['name' => 'Tea']]]]], ['Authorization' => 'Bearer '.$token])
             ->assertJsonPath('results.0.status', 'error');
         $this->getJson('/api/app/pull', ['Authorization' => 'Bearer '.$token])->assertJsonPath('business.plan', 'starter')->assertJsonPath('items', []);
+    }
+
+    public function test_the_apps_learn_the_last_day_they_may_record_and_an_ended_business_is_refused(): void
+    {
+        $tenant = $this->business(['plan' => 'pro', 'licence_expires_on' => '2026-11-20']);
+        $with = $this->signIn();
+        $this->getJson('/api/app/pull', $with)->assertOk()->assertJsonPath('business.licence_until', '2026-11-27');   // seven days of grace
+        $tenant->update(['status' => \App\Models\Central\Tenant::SUSPENDED, 'locked_reason' => 'licence']);
+        $this->getJson('/api/app/pull', $with)->assertStatus(403)->assertJsonPath('locked', true);
+        $this->postJson('/api/app/push', ['operations' => []], $with)->assertStatus(403);
     }
 
     public function test_a_device_signed_out_on_the_website_can_no_longer_sync(): void

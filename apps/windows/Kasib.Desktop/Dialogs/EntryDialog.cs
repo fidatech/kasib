@@ -114,7 +114,9 @@ public abstract class EntryDialog : Form
     {
         Problem.Text = "";
         Problem.Height = 0;
-        var error = Save();
+        string? error;
+        try { error = Save(); }
+        catch (LicenceException e) { error = e.Message; }
         if (error != null)
         {
             Fail(error);

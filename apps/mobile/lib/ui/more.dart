@@ -92,6 +92,10 @@ class _RatesPageState extends State<RatesPage> with Reloads {
 
   Future<void> _edit(Currency c) async {
     final s = Store.i;
+    if (s.blockReason != null) {
+      snack(context, s.blockReason!, error: true);
+      return;
+    }
     final ctrl = TextEditingController(text: s.rates[c.id] ?? '');
     final key = GlobalKey<FormState>();
     final ok = await showDialog<bool>(

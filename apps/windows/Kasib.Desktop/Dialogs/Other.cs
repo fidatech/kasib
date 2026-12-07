@@ -212,7 +212,7 @@ public sealed class PaperDialog : Form
         if (status == "error")
         {
             var retry = new Button { Text = L.T("retry"), AutoSize = true, MinimumSize = new Size(110, 32) };
-            retry.Click += (_, _) => { s.Retry(key[3..]); Close(); };
+            retry.Click += (_, _) => { if (!Ui.MayRecord(this)) return; s.Retry(key[3..]); Close(); };
             buttons.Controls.Add(retry);
         }
         if (canCancel || status == "error")
@@ -221,6 +221,7 @@ public sealed class PaperDialog : Form
             var cancel = new Button { Text = pending ? L.T("remove_pending") : L.T("cancel_paper"), AutoSize = true, MinimumSize = new Size(130, 32), ForeColor = Ui.Red };
             cancel.Click += (_, _) =>
             {
+                if (!pending && !Ui.MayRecord(this)) return;
                 var reason = pending ? "" : Prompt.Ask(this, L.T("cancel_paper"), L.T("cancel_confirm") + "\n\n" + L.T("cancel_reason"));
                 if (reason == null) return;
                 s.CancelPaper(p, reason);

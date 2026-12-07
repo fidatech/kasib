@@ -431,7 +431,20 @@ class FormPage extends StatelessWidget {
               heightFactor: 1,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
-                child: FilledButton.icon(onPressed: saving ? null : onSave, icon: const Icon(Icons.check), label: Text(saveLabel ?? tr('save'))),
+                child: FilledButton.icon(
+                  onPressed: saving
+                      ? null
+                      : () {
+                          final why = Store.i.blockReason;
+                          if (why != null) {
+                            snack(context, why, error: true);
+                            return;
+                          }
+                          onSave();
+                        },
+                  icon: const Icon(Icons.check),
+                  label: Text(saveLabel ?? tr('save')),
+                ),
               ),
             ),
           ),
