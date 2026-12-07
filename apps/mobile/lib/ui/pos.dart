@@ -222,7 +222,6 @@ class _PosPageState extends State<PosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Store.i;
     final shelves = _items.map((i) => i.category).where((c) => c.isNotEmpty).toSet().toList()..sort();
     final find = latinDigits(_find.text.trim()).toLowerCase();
     final shown = _items.where((i) => (_shelf.isEmpty || i.category == _shelf) && (find.isEmpty || i.name.toLowerCase().contains(find) || i.code.toLowerCase().contains(find))).take(300).toList();
@@ -259,7 +258,7 @@ class _PosPageState extends State<PosPage> {
         ),
       Expanded(
         child: shown.isEmpty
-            ? EmptyState(icon: Icons.inventory_2_outlined, text: tr('nothing_yet'))
+            ? EmptyState(tr('nothing_yet'), icon: Icons.inventory_2_outlined)
             : GridView.builder(
                 padding: const EdgeInsets.all(10),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 170, childAspectRatio: .78, mainAxisSpacing: 8, crossAxisSpacing: 8),
@@ -414,7 +413,7 @@ class _Cart extends StatelessWidget {
         const Divider(),
         Expanded(
           child: lines.isEmpty
-              ? EmptyState(icon: Icons.shopping_cart_outlined, text: tr('tap_a_product'))
+              ? EmptyState(tr('tap_a_product'), icon: Icons.shopping_cart_outlined)
               : ListView.separated(
                   itemCount: lines.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
