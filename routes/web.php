@@ -94,6 +94,16 @@ Route::post('language', [PreferenceController::class, 'locale'])->name('preferen
 // what search engines may read: nothing, unless the system is set to be listed (APP_INDEXABLE)
 Route::get('robots.txt', fn () => response("User-agent: *\n".(config('app.indexable') ? "Allow: /\n" : "Disallow: /\n"), 200, ['Content-Type' => 'text/plain']))->name('robots');
 
+// Android App Links: links to kasib.af open in the app. The first key is the one Google Play signs the app
+// with (Play Console → App integrity), the second the upload key that signs the APK downloaded from kasib.af.
+Route::middleware('central')->get('.well-known/assetlinks.json', fn () => response()->json([[
+    'relation' => ['delegate_permission/common.handle_all_urls'],
+    'target' => ['namespace' => 'android_app', 'package_name' => 'af.kasib.app', 'sha256_cert_fingerprints' => [
+        '37:40:67:35:C7:A5:EC:9F:8C:16:F9:14:80:51:C5:C5:AC:97:15:24:36:1D:97:B7:B6:23:4F:77:D9:10:4E:EF',
+        '01:C0:6A:6D:22:2C:2F:CC:59:54:B8:52:BB:70:1B:AA:8E:E2:BD:44:C3:B5:3F:AA:C5:CF:20:5A:E4:8F:A1:63',
+    ]],
+]], 200, ['Cache-Control' => 'public, max-age=3600'], JSON_UNESCAPED_SLASHES))->name('assetlinks');
+
 // the public website of the system, on the central addresses: what it is, what it costs, the request form
 Route::middleware('central')->name('site.')->group(function () {
     Route::get('register', [\App\Http\Controllers\SiteController::class, 'register'])->name('register');
