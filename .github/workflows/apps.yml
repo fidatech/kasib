@@ -1,0 +1,170 @@
+name: apps
+
+# Builds the Kasib apps and puts them on kasib.af for direct download:
+#   Android   kasib.aab (for Google Play) and kasib.apk (direct download), signed with the upload key
+#   Windows   kasib-setup.exe and kasib.msi (direct download), kasib-store.appx (for the Microsoft Store)
+# The files of every run are also kept with the run (Actions > apps > the run > Artifacts) for the stores.
+#
+# Starts when something under apps/ changes on the development branch, when the file .github/build-apps
+# changes, or with "Run workflow".
+#
+# Secrets of the repository (Settings > Secrets and variables > Actions):
+#   KASIB_ANDROID_KEYSTORE   the upload key of Google Play (kasib-upload.jks) in base64
+#   KASIB_ANDROID_PASSWORD   its password
+#   KASIB_SSH_HOST, KASIB_SSH_USER, KASIB_SSH_KEY, KASIB_SSH_PORT, KASIB_DEPLOY_PATH   the same as for the deploy
+# Variables of the repository (same page, tab Variables), from Partner Center > the app > Product identity:
+#   KASIB_MS_IDENTITY_NAME   Package/Identity/Name, like 12345FidaTechnologies.Kasib
+#   KASIB_MS_PUBLISHER       Package/Identity/Publisher, like CN=ABCD1234-...
+#   KASIB_MS_PUBLISHER_NAME  Package/Properties/PublisherDisplayName, like Fida Technologies
+
+# Replaced by mobile.yml (the offline Flutter app for Android and Windows): only by hand now.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: kasib-apps
+  cancel-in-progress: true
+
+env:
+  KASIB_VERSION_NAME: 1.0.${{ github.run_number }}
+  KASIB_VERSION_CODE: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > apps/android/local.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: The upload key
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.KASIB_ANDROID_KEYSTORE }}
+          PASSWORD: ${{ secrets.KASIB_ANDROID_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ]; then
+            printf '%s' "$KEYSTORE" | base64 -d > apps/android/upload.jks
+            printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=kasib-upload\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > apps/android/signing.properties
+            echo "signed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secrets KASIB_ANDROID_KEYSTORE and KASIB_ANDROID_PASSWORD are not set: the Android files are built but not signed, and are not put on kasib.af."
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        working-directory: apps/android
+        run: gradle --no-daemon :app:bundleRelease :app:assembleRelease
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp apps/android/app/build/outputs/bundle/release/app-release.aab out/kasib.aab
+          if [ "${{ steps.key.outputs.signed }}" = yes ]; then
+            cp apps/android/app/build/outputs/apk/release/app-release.apk out/kasib.apk
+          else
+            cp apps/android/app/build/outputs/apk/release/app-release-unsigned.apk out/kasib-unsigned.apk
+          fi
+          ls -lh out
+          rm -f apps/android/upload.jks apps/android/signing.properties
+      # without the key on GitHub, the bundle goes to the branch apps-build to be signed elsewhere
+      - name: Unsigned bundle to the branch apps-build
+        if: steps.key.outputs.signed != 'yes'
+        run: |
+          mkdir /tmp/b && cp out/kasib.aab out/kasib-unsigned.apk /tmp/b/ && cd /tmp/b
+          git init -q -b apps-build && git add kasib.aab kasib-unsigned.apk
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "Unsigned Android bundle $KASIB_VERSION_NAME"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apps-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*
+          retention-days: 90
+
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      KASIB_MS_IDENTITY_NAME: ${{ vars.KASIB_MS_IDENTITY_NAME }}
+      KASIB_MS_PUBLISHER: ${{ vars.KASIB_MS_PUBLISHER }}
+      KASIB_MS_PUBLISHER_NAME: ${{ vars.KASIB_MS_PUBLISHER_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Build
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          npx electron-builder --win --x64 --config electron-builder.config.js --publish never
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p out
+          cp apps/desktop/dist/kasib-setup.exe apps/desktop/dist/kasib.msi apps/desktop/dist/kasib-store.appx out/
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: out/*
+          retention-days: 90
+
+  # the files for direct download go into storage/app/downloads of the system, which the deploy keeps
+  publish:
+    needs: [android, desktop]
+    if: ${{ !cancelled() && (needs.android.result == 'success' || needs.desktop.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SSH_HOST: ${{ secrets.KASIB_SSH_HOST }}
+      SSH_USER: ${{ secrets.KASIB_SSH_USER }}
+      SSH_PORT: ${{ secrets.KASIB_SSH_PORT }}
+      SSH_KEY: ${{ secrets.KASIB_SSH_KEY }}
+      WANTED_PATH: ${{ secrets.KASIB_DEPLOY_PATH }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Open the SSH connection
+        run: |
+          for name in SSH_HOST SSH_USER SSH_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::The secret KASIB_$name is not set."; exit 1; fi
+          done
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          printf 'Host server\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  ConnectTimeout 20\n' "$SSH_HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+          ssh server 'echo "Connected to $(hostname)"'
+      - name: Put the files on kasib.af
+        run: |
+          ls -l files
+          DIR=$(ssh server "FOLDER='$WANTED_PATH'; FOLDER=\"\${FOLDER:-\$HOME/kasib}\"; mkdir -p \"\$FOLDER/storage/app/downloads\" && echo \"\$FOLDER/storage/app/downloads\"")
+          echo "Folder: $DIR"
+          for f in kasib.apk kasib-setup.exe kasib.msi; do
+            if [ -f "files/$f" ]; then
+              ssh server "cat > '$DIR/$f.part' && mv '$DIR/$f.part' '$DIR/$f'" < "files/$f"
+              echo "  $f  $(du -h "files/$f" | cut -f1)"
+            fi
+          done
+          printf '{"version":"%s","built":"%s"}\n' "$KASIB_VERSION_NAME" "$(date -u +%FT%TZ)" | ssh server "cat > '$DIR/version.json'"
+          {
+            echo "### Kasib apps $KASIB_VERSION_NAME"
+            echo "On kasib.af: $(cd files && ls kasib.apk kasib-setup.exe kasib.msi 2>/dev/null | tr '\n' ' ')"
+            echo "For the stores (Artifacts of this run): kasib.aab for Google Play, kasib-store.appx for the Microsoft Store."
+          } >> "$GITHUB_STEP_SUMMARY"

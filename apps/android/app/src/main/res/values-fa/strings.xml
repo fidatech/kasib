@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">کاسب</string>
+    <string name="no_app">در این موبایل برنامه‌ای برای باز کردن آن نیست.</string>
+    <string name="downloading">در حال دانلود %1$s…</string>
+</resources>

@@ -1,0 +1,19 @@
+{
+  "name": "kasib-desktop",
+  "productName": "Kasib",
+  "version": "1.0.0",
+  "description": "Kasib for Windows: simple accounting for every business.",
+  "author": "Fida Technologies <info@fida.af>",
+  "homepage": "https://kasib.af",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --config electron-builder.config.js"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  }
+}

@@ -1,0 +1,56 @@
+name: apk-publish
+
+# Puts the app files that were signed outside GitHub (pushed to the branch apps-signed: kasib.apk,
+# kasib-arm32.apk, kasib-setup.exe) on kasib.af for direct download, with the same SSH secrets as the deploy.
+# Starts when the file .github/publish-apk changes on development.
+
+on:
+  push:
+    branches: [development]
+    paths: ['.github/publish-apk']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SSH_HOST: ${{ secrets.KASIB_SSH_HOST }}
+      SSH_USER: ${{ secrets.KASIB_SSH_USER }}
+      SSH_PORT: ${{ secrets.KASIB_SSH_PORT }}
+      SSH_KEY: ${{ secrets.KASIB_SSH_KEY }}
+      WANTED_PATH: ${{ secrets.KASIB_DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apps-signed
+      - name: Put the files on kasib.af
+        run: |
+          test -f kasib.apk
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          PORT="${SSH_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          printf 'Host server\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n  BatchMode yes\n  ConnectTimeout 20\n' "$SSH_HOST" "$SSH_USER" "$PORT" > ~/.ssh/config
+          DIR=$(ssh server "FOLDER='$WANTED_PATH'; FOLDER=\"\${FOLDER:-\$HOME/kasib}\"; mkdir -p \"\$FOLDER/storage/app/downloads\" && echo \"\$FOLDER/storage/app/downloads\"")
+          for f in kasib.apk kasib-arm32.apk kasib-setup.exe; do
+            if [ -f "$f" ]; then
+              ssh server "cat > '$DIR/$f.part' && mv '$DIR/$f.part' '$DIR/$f'" < "$f"
+              echo "### $f is on kasib.af/download/$f ($(du -h "$f" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          # the installer of the earlier desktop app is replaced by kasib-setup.exe
+          # the newest versions, with the SHA-256 and size of each file, for the updates of the apps
+          python3 - <<'PY' > versions.out.json
+          import hashlib, json, os
+          known = json.load(open('versions.json')) if os.path.exists('versions.json') else {}
+          out = {}
+          for app, f in (('windows', 'kasib-setup.exe'), ('android', 'kasib.apk')):
+              if app in known and os.path.exists(f):
+                  out[app] = dict(known[app], sha256=hashlib.sha256(open(f, 'rb').read()).hexdigest(), size=os.path.getsize(f))
+          print(json.dumps(out, indent=1))
+          PY
+          cat versions.out.json
+          ssh server "cat > '$DIR/versions.json.part' && mv '$DIR/versions.json.part' '$DIR/versions.json'" < versions.out.json
+          ssh server "rm -f '$DIR/kasib.msi'"
+          ssh server "ls -l '$DIR'"
