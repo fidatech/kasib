@@ -1,0 +1,7 @@
+  Determining projects to restore...
+  Restored D:\a\kasib\kasib\apps\windows\Kasib.Desktop\Kasib.Desktop.csproj (in 8.29 sec).
+  Restored D:\a\kasib\kasib\apps\windows\Kasib.Core\Kasib.Core.csproj (in 8.29 sec).
+  Kasib.Core -> D:\a\kasib\kasib\apps\windows\Kasib.Core\bin\Release\net8.0\Kasib.Core.dll
+D:\a\kasib\kasib\apps\windows\Kasib.Desktop\Views\Dashboard.cs(189,24): warning CS0114: 'DashboardView.Refresh()' hides inherited member 'Control.Refresh()'. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword. [D:\a\kasib\kasib\apps\windows\Kasib.Desktop\Kasib.Desktop.csproj]
+  Kasib.Desktop -> D:\a\kasib\kasib\apps\windows\Kasib.Desktop\bin\Release\net8.0-windows\win-x64\Kasib.dll
+  Kasib.Desktop -> D:\a\kasib\kasib\out\app\
