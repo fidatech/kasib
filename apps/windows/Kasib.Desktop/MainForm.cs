@@ -67,6 +67,7 @@ public sealed class MainForm : Form
         _menuData = Pages.Kept();
         FillMenu();
         var splitter = new Splitter { Dock = _side.Dock, Width = 3, BackColor = Ui.Line };
+        _splitter = splitter;
 
         Controls.Add(_tabs);
         Controls.Add(splitter);
@@ -94,7 +95,9 @@ public sealed class MainForm : Form
         _tabs.SelectedIndexChanged += (_, _) =>
         {
             if (Current is View v && _stale.Remove(v)) v.Reload();
+            FitSidebar();
         };
+        _tabs.ControlRemoved += (_, _) => BeginInvoke(new Action(FitSidebar));
 
         _changed.Tick += (_, _) => { _changed.Stop(); Changed(); };
         Store.I.Changed += OnStoreChanged;
@@ -162,10 +165,11 @@ public sealed class MainForm : Form
         var t = s.Can("transactions");
         records.DropDownItems.AddRange(new ToolStripItem[]
         {
+            Item(L.T("pos"), () => OpenView(new TillView()), Keys.F11, t && s.IsPro),
+            new ToolStripSeparator(),
             Item(L.T("money_in"), () => Dialog(new MoneyDialog("money_in")), Keys.F2, t),
             Item(L.T("money_out"), () => Dialog(new MoneyDialog("money_out")), Keys.F3, t),
             new ToolStripSeparator(),
-            Item(L.T("pos"), () => OpenView(new TillView()), Keys.F11, t && s.IsPro),
             Item(L.T("sale"), () => Dialog(new InvoiceDialog("sale")), Keys.F4, t && s.IsPro),
             Item(L.T("purchase"), () => Dialog(new InvoiceDialog("purchase")), Keys.F5, t && s.IsPro),
             Item(L.T("sale_return"), () => Dialog(new InvoiceDialog("sale_return")), Keys.None, t && s.IsPro),
@@ -238,11 +242,12 @@ public sealed class MainForm : Form
             _tools.Items.Add(b);
         }
         var t = s.Can("transactions");
+        // the till first, where the hand goes to sell
+        if (s.IsPro) Button(L.T("pos"), '\uE719', Color.FromArgb(19, 111, 99), () => OpenView(new TillView()), "F11", t);
         Button(L.T("money_in"), '', Ui.Green, () => Dialog(new MoneyDialog("money_in")), "F2", t);
         Button(L.T("money_out"), '', Ui.Red, () => Dialog(new MoneyDialog("money_out")), "F3", t);
         if (s.IsPro)
         {
-            Button(L.T("pos"), '\uE719', Color.FromArgb(19, 111, 99), () => OpenView(new TillView()), "F11", t);
             Button(L.T("sale"), '', Color.FromArgb(43, 108, 176), () => Dialog(new InvoiceDialog("sale")), "F4", t);
             Button(L.T("purchase"), '', Color.FromArgb(107, 70, 193), () => Dialog(new InvoiceDialog("purchase")), "F5", t);
         }
@@ -407,6 +412,7 @@ public sealed class MainForm : Form
         page.Controls.Add(v);
         _tabs.TabPages.Add(page);
         _tabs.SelectedTab = page;
+        FitSidebar();
         try { v.Reload(); }
         catch (Exception e) { Ui.Error(this, e.Message); }
     }
@@ -441,6 +447,19 @@ public sealed class MainForm : Form
             }
             else _stale.Add(v);
         }
+    }
+
+    private Splitter? _splitter;
+
+    /// <summary>The till takes the whole window: no sidebar while its tab is in front; the other tabs have it back.</summary>
+    private void FitSidebar()
+    {
+        var show = Current is not TillView;
+        if (_side.Visible == show) return;
+        SuspendLayout();
+        _side.Visible = show;
+        if (_splitter != null) _splitter.Visible = show;
+        ResumeLayout();
     }
 
     private bool _askingSignIn;
