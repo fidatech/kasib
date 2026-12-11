@@ -350,5 +350,16 @@ public static class L
         ["thank_you"] = ["Thank you!", "تشکر!", "مننه!"],
         ["not_found_code"] = ["No product has this code.", "هیچ جنسی این کد را ندارد.", "هیڅ جنس دا کوډ نه لري."],
         ["qty_short"] = ["Qty", "تعداد", "شمېر"],
+        // updates of the program
+        ["update_ready"] = ["A new version of Kasib (:v) is ready.", "نسخهٔ جدید کاسب (:v) آماده است.", "د کاسب نوې نسخه (:v) چمتو ده."],
+        ["update_now"] = ["Update now", "اکنون به‌روز کن", "اوس یې تازه کړه"],
+        ["update_later"] = ["Later", "بعداً", "وروسته"],
+        ["update_downloading"] = ["Downloading the new version… :p%", "در حال دریافت نسخهٔ جدید… :p%", "نوې نسخه راښکته کیږي… :p%"],
+        ["update_restart"] = ["Restart and update", "بستن و به‌روزرسانی", "بندول او تازه کول"],
+        ["update_downloaded"] = ["The new version :v is downloaded. Kasib closes, updates and opens again; your books and waiting papers stay.", "نسخهٔ جدید :v دریافت شد. کاسب بسته، به‌روز و دوباره باز می‌شود؛ دفاتر و اسناد منتظر شما می‌مانند.", "نوې نسخه :v راښکته شوه. کاسب بندیږي، تازه کیږي او بیا پرانیستل کیږي؛ ستاسو دفترونه او پاتې سندونه ساتل کیږي."],
+        ["update_damaged"] = ["The downloaded file is not the one published on kasib.af. It was removed; try again later.", "فایل دریافت‌شده همان فایل منتشرشده در kasib.af نیست. حذف شد؛ بعداً دوباره کوشش کنید.", "راښکته شوی فایل هغه نه دی چې په kasib.af کې خپور شوی. لرې شو؛ وروسته بیا هڅه وکړئ."],
+        ["update_failed"] = ["The new version could not be downloaded: :why", "نسخهٔ جدید دریافت نشد: :why", "نوې نسخه راښکته نه شوه: :why"],
+        ["check_updates"] = ["Check for updates", "بررسی به‌روزرسانی", "د تازه نسخې کتنه"],
+        ["up_to_date"] = ["You have the newest version (:v).", "شما نسخهٔ جدید را دارید (:v).", "تاسو نوې نسخه لرئ (:v)."],
     };
 }

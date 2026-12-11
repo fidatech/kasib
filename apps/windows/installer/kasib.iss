@@ -40,3 +40,5 @@ Name: "{autodesktop}\Kasib"; Filename: "{app}\Kasib.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Kasib.exe"; Description: "{cm:LaunchProgram,Kasib}"; Flags: nowait postinstall skipifsilent
+; an update from inside the program installs silently: the program opens again by itself
+Filename: "{app}\Kasib.exe"; Flags: nowait; Check: WizardSilent

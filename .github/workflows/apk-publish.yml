@@ -40,5 +40,17 @@ jobs:
             fi
           done
           # the installer of the earlier desktop app is replaced by kasib-setup.exe
+          # the newest versions, with the SHA-256 and size of each file, for the updates of the apps
+          python3 - <<'PY' > versions.out.json
+          import hashlib, json, os
+          known = json.load(open('versions.json')) if os.path.exists('versions.json') else {}
+          out = {}
+          for app, f in (('windows', 'kasib-setup.exe'), ('android', 'kasib.apk')):
+              if app in known and os.path.exists(f):
+                  out[app] = dict(known[app], sha256=hashlib.sha256(open(f, 'rb').read()).hexdigest(), size=os.path.getsize(f))
+          print(json.dumps(out, indent=1))
+          PY
+          cat versions.out.json
+          ssh server "cat > '$DIR/versions.json.part' && mv '$DIR/versions.json.part' '$DIR/versions.json'" < versions.out.json
           ssh server "rm -f '$DIR/kasib.msi'"
           ssh server "ls -l '$DIR'"

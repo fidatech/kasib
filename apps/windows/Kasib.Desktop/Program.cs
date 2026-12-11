@@ -153,6 +153,8 @@ internal static class ShotRunner
             {
                 main.Show();
                 Settle(4000);
+                main.UpdateBarForShots();
+                Settle();
                 Save(main, folder, $"{++n:00}-fa-dashboard-online");
                 foreach (var url in new[] { "/money-in", "/units", "/reports/trial-balance" }.Concat(urls.Where(u => u.StartsWith("/reports/")).Take(2)).Distinct())
                 {

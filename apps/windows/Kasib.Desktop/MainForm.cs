@@ -21,6 +21,8 @@ public sealed class MainForm : Form
     private readonly TextBox _find = new() { Dock = DockStyle.Top };
     private readonly Panel _side = new() { Width = 260, BackColor = Color.FromArgb(15, 76, 58) };
     private JsonObject? _menuData;
+    private readonly UpdateBar _updates = new();
+    public void UpdateBarForShots() => _updates.OfferForShots();
     private readonly Label _blocked = new() { Dock = DockStyle.Top, Height = 0, BackColor = Color.FromArgb(192, 57, 43), ForeColor = Color.White, Padding = new Padding(14, 9, 14, 9) };
 
     public MainForm()
@@ -42,7 +44,9 @@ public sealed class MainForm : Form
         _sync.IsLink = true;
         _sync.LinkBehavior = LinkBehavior.HoverUnderline;
 
-        _side.Dock = L.Rtl ? DockStyle.Right : DockStyle.Left;
+        // the window is mirrored in Dari and Pashto (RightToLeftLayout): docked "left", the sidebar is drawn on the
+        // right there, where the reader starts, and on the left in English
+        _side.Dock = DockStyle.Left;
         _nav.RightToLeftLayout = L.Rtl;
         _nav.RightToLeft = L.Rtl ? RightToLeft.Yes : RightToLeft.No;
         _nav.Font = Ui.Font;
@@ -68,6 +72,7 @@ public sealed class MainForm : Form
         Controls.Add(splitter);
         Controls.Add(_side);
         Controls.Add(_blocked);
+        Controls.Add(_updates);
         Controls.Add(_tools);
         Controls.Add(_menu);
         Controls.Add(_status);
@@ -206,6 +211,7 @@ public sealed class MainForm : Form
         var help = new ToolStripMenuItem(L.T("help"));
         help.DropDownItems.AddRange(new ToolStripItem[]
         {
+            Item(L.T("check_updates"), async () => await _updates.Check(true)),
             Item(L.T("shortcuts"), () => Ui.Info(this, L.T("shortcuts_text").Replace(" · ", "\n"))),
             Item(L.T("about_title"), () => Ui.Info(this, L.T("about_text") + "\n\n" + L.T("about", ("version", Application.ProductVersion.Split('+')[0])))),
         });
@@ -544,6 +550,7 @@ public sealed class MainForm : Form
         base.OnShown(e);
         _ = Store.I.Sync();
         _ = LoadMenu();
+        _updates.Start();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
