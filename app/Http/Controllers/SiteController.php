@@ -133,6 +133,27 @@ class SiteController extends Controller
         return response()->download($path, $file, ['Content-Type' => $info['type'], 'Cache-Control' => 'no-cache']);
     }
 
+    /**
+     * The newest version of each app and where to get it, from the versions.json the publishing of the files
+     * puts beside them (with the SHA-256 of each file, which the program checks before installing it).
+     */
+    public function versions(): \Illuminate\Http\JsonResponse
+    {
+        $path = storage_path('app/downloads/versions.json');
+        $known = is_file($path) ? (json_decode((string) file_get_contents($path), true) ?: []) : [];
+        $base = rtrim((string) config('app.url'), '/');
+        $out = [];
+        foreach (['windows' => 'kasib-setup.exe', 'android' => 'kasib.apk'] as $app => $file) {
+            $v = $known[$app] ?? null;
+            if (! is_array($v) || empty($v['version']) || ! is_file(storage_path('app/downloads/'.$file))) {
+                continue;
+            }
+            $out[$app] = ['version' => (string) $v['version'], 'url' => $base.'/download/'.$file, 'sha256' => $v['sha256'] ?? null, 'size' => $v['size'] ?? null, 'notes' => $v['notes'] ?? null];
+        }
+
+        return response()->json($out, 200, ['Cache-Control' => 'no-cache']);
+    }
+
     /** The apps a visitor can get: store pages that are live, and the files that are on the server. */
     public static function downloads(): array
     {

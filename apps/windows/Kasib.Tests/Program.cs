@@ -160,6 +160,20 @@ if (host != null)
     Check(store.BlockReason != null, "and the check-in counts from that time");
 }
 
+// updates of the program
+{
+    var answer = System.Text.Json.Nodes.JsonNode.Parse("{\"windows\":{\"version\":\"2.1.120\",\"url\":\"https://kasib.af/download/kasib-setup.exe\",\"sha256\":\"ABC\",\"size\":5}}")!.AsObject();
+    Eq(Updates.Newer(answer, new Version(2, 1, 107))?.Version.ToString(), "2.1.120", "a newer version is offered");
+    Eq(Updates.Newer(answer, new Version(2, 1, 120, 0)), null, "the same version is not");
+    Eq(Updates.Newer(answer, new Version(2, 2, 0)), null, "an older one is not");
+    Eq(Updates.Newer(new System.Text.Json.Nodes.JsonObject(), new Version(2, 1, 0)), null, "nothing published, nothing offered");
+    var f = Path.Combine(dir.FullName, "u.bin");
+    File.WriteAllText(f, "kasib");
+    Check(Updates.Matches(f, "4d9a18b8a9cd0cb0e9e6ae2c43b16fb7c9e1fa4fe9c0e3c6b0a8b1a2c4c0f5b1") == false, "a wrong SHA-256 is refused");
+    Check(Updates.Matches(f, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))), "the right SHA-256 is accepted");
+    Check(!Updates.Matches(f, null), "a file without a SHA-256 is refused");
+}
+
 // WhatsApp
 Eq(WhatsApp.Number("0700 123 456"), "93700123456", "an Afghan mobile number for WhatsApp");
 Eq(WhatsApp.Number("+90 532 111 2233"), "905321112233", "a number with its country");
