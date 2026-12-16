@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c3a">
+<title>Kasib · No internet</title>
+<style>
+    @font-face { font-family: V; src: url(assets/vazirmatn.woff2) format("woff2"); font-weight: 100 900; }
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: #f6efe2; color: #14261f; font-family: V, Tahoma, system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+    img { width: 96px; height: 96px; border-radius: 24px; }
+    h1 { font-size: 24px; margin: 22px 0 8px; }
+    p { margin: 0 0 6px; color: #4b5a52; line-height: 1.8; }
+    p[lang="en"] { direction: ltr; }
+    button { margin-top: 22px; min-height: 50px; padding: 0 34px; border: 0; border-radius: 999px; background: #0f4c3a; color: #fff; font: 700 17px V, Tahoma, sans-serif; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #f2a516; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+    <img src="assets/icon.png" alt="Kasib">
+    <h1>به انترنت وصل نیستید</h1>
+    <p>کاسب حساب‌های شما را از سرور می‌آورد. وقتی انترنت وصل شد، دوباره کوشش کنید.</p>
+    <p lang="ps">انټرنیټ نشته. کله چې وصل شو، بیا هڅه وکړئ.</p>
+    <p lang="en">You are offline. Try again when the internet is back.</p>
+    <button type="button" onclick="retry()">دوباره کوشش · Try again</button>
+</main>
+<script>function retry() { var u = new URLSearchParams(location.search).get('u') || 'https://kasib.af/app'; location.href = u; } window.addEventListener('online', retry);</script>
+</body>
+</html>

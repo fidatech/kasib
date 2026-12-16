@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Kasib for Windows: a WinForms program over the books kept on the computer (Kasib.Core). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Kasib.Desktop</RootNamespace>
+    <AssemblyName>Kasib</AssemblyName>
+    <ApplicationIcon>kasib.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Product>Kasib</Product>
+    <Company>Fida Technologies</Company>
+    <Copyright>Fida Technologies</Copyright>
+    <Version>2.1.0</Version>
+    <NoWarn>$(NoWarn);CA1416;WFO1000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kasib.Core\Kasib.Core.csproj" />
+    <EmbeddedResource Include="logo.png" LogicalName="logo.png" />
+    <EmbeddedResource Include="kasib.ico" LogicalName="kasib.ico" />
+  </ItemGroup>
+</Project>
