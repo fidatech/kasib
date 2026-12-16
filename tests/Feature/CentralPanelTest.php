@@ -117,6 +117,49 @@ class CentralPanelTest extends TestCase
         $this->assertSame('400.00', $tenant->branch_price);
     }
 
+    public function test_the_administrator_moves_a_business_between_starter_and_pro(): void
+    {
+        $this->systemAdmin();
+        $this->post('/admin/tenants', $this->form());
+        $tenant = Tenant::firstOrFail();
+        $this->assertSame('starter', \App\Services\Billing::plan($tenant));
+
+        $this->get('/admin/tenants')->assertOk()->assertSee('Starter')->assertSee('Move to Pro');
+        $this->get('/admin/tenants/'.$tenant->id)->assertOk()->assertSee('Move to Pro');
+        $this->post('/admin/tenants/'.$tenant->id.'/plan', ['plan' => 'pro'])->assertRedirect()->assertSessionHas('success');
+        $this->assertSame('pro', $tenant->fresh()->plan);
+        $this->assertDatabaseHas('admin_logs', ['action' => 'plan', 'tenant_id' => $tenant->id, 'description' => 'Acme business: Starter → Pro']);
+        $this->get('/admin/tenants')->assertSee('Move to Starter');
+
+        // the business has the Pro pages at once
+        $this->enter($tenant->fresh());
+        $owner = \App\Models\User::where('email', 'owner@acme.test')->firstOrFail();
+        $this->actingAs($owner)->get('/pos')->assertOk();
+
+        $this->central();
+        $this->post('/admin/tenants/'.$tenant->id.'/plan', ['plan' => 'starter'])->assertRedirect();
+        $this->assertSame('starter', $tenant->fresh()->plan);
+        $this->enter($tenant->fresh());
+        $this->actingAs($owner)->get('/pos')->assertForbidden();
+
+        // only known plans, and only staff who may manage clients
+        $this->central();
+        $this->post('/admin/tenants/'.$tenant->id.'/plan', ['plan' => 'gold'])->assertSessionHasErrors('plan');
+        $support = \App\Models\Central\Admin::create(['name' => 'Support', 'email' => 'support@fida.test', 'password' => 'password123', 'role' => 'support']);
+        $this->actingAs($support, 'admin')->post('/admin/tenants/'.$tenant->id.'/plan', ['plan' => 'pro'])->assertForbidden();
+        $this->assertSame('starter', $tenant->fresh()->plan);
+    }
+
+    public function test_the_edit_form_offers_starter_and_pro(): void
+    {
+        $this->systemAdmin();
+        $this->post('/admin/tenants', $this->form());
+        $tenant = Tenant::firstOrFail();
+        $this->get('/admin/tenants/'.$tenant->id.'/edit')->assertOk()->assertSee('<select', false)->assertSee('value="pro"', false);
+        $this->put('/admin/tenants/'.$tenant->id, ['name' => 'Acme Exchange', 'plan' => 'pro'])->assertRedirect();
+        $this->assertSame('pro', $tenant->fresh()->plan);
+    }
+
     public function test_an_unknown_address_is_not_found(): void
     {
         $this->get('http://nobody.kasib.test/login')->assertNotFound();

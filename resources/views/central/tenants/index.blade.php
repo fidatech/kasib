@@ -27,6 +27,7 @@
                     <tr>
                         <th>{{ __('Business') }}</th>
                         <th>{{ __('Address') }}</th>
+                        <th>{{ __('Plan') }}</th>
                         <th>{{ __('Dependent branches allowed') }}</th>
                         <th>{{ __('Licence until') }}</th>
                         <th>{{ __('Status') }}</th>
@@ -38,6 +39,7 @@
                         <tr>
                             <td><a class="fw-semibold" href="{{ route('admin.tenants.show', ['id' => $tenant->id]) }}">{{ $tenant->name }}</a>@if ($tenant->name_local)<div class="text-muted small" dir="rtl">{{ $tenant->name_local }}</div>@endif</td>
                             <td><a href="//{{ $tenant->domain }}" target="_blank" rel="noopener">{{ $tenant->domain }}</a></td>
+                            <td>@include('central.tenants.plan', ['tenant' => $tenant, 'small' => true])</td>
                             <td>{{ $tenant->max_branches ?? __('No limit') }}</td>
                             <td dir="ltr">{{ $tenant->licence_expires_on?->format('Y-m-d') }}@php $state = \App\Services\Licence::state($tenant); @endphp
                                 @if ($state['state'] === 'soon')<div><span class="badge bg-warning-subtle text-warning">{{ __(':days days left', ['days' => $state['days']]) }}</span></div>
