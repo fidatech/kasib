@@ -93,6 +93,22 @@ class TenantController extends Controller
         return back()->with('success', __(':name is now :status.', ['name' => $tenant->name, 'status' => __(Tenant::STATUSES[$data['status']])]));
     }
 
+    /** Starter or Pro: the business gets (or leaves) the Pro pages at once. Its records stay; Starter only hides them. */
+    public function plan(Request $request): RedirectResponse
+    {
+        $tenant = Tenant::findOrFail($request->route('id'));
+        $data = $request->validate(['plan' => ['required', Rule::in(array_keys(\App\Services\Billing::PLANS))]]);
+        $from = \App\Services\Billing::plan($tenant);
+        if ($from === $data['plan']) {
+            return back();
+        }
+        $tenant->update(['plan' => $data['plan']]);
+        $name = fn (string $p) => $p === 'pro' ? 'Pro' : 'Starter';
+        AdminLog::record('plan', $tenant, $tenant->name.': '.$name($from).' → '.$name($data['plan']));
+
+        return back()->with('success', __(':name is now on the :plan plan.', ['name' => $tenant->name, 'plan' => $name($data['plan'])]));
+    }
+
     private function rules(?Tenant $tenant): array
     {
         return [

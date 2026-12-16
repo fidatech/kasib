@@ -66,6 +66,7 @@
                     <form method="POST" action="{{ route('admin.backups.store') }}">@csrf<input type="hidden" name="tenant_id" value="{{ $tenant->id }}"><button class="btn btn-outline-soft w-100" type="submit"><x-icon name="database" class="me-1" /> {{ __('Back up now') }}</button></form>
                 @endif
                 @if ($me->allows('billing.manage'))<a class="btn btn-outline-soft" href="{{ route('admin.payments.index', ['tenant' => $tenant->id]) }}"><x-icon name="money-bill-wave" class="me-1" /> {{ __('Record a payment') }}</a>@endif
+                <div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ __('Plan') }}</span><div class="flex-grow-1 d-flex align-items-center gap-2">@include('central.tenants.plan', ['tenant' => $tenant])</div></div>
                 @if ($me->allows('clients.manage'))
                     <form method="POST" action="{{ route('admin.tenants.status', ['id' => $tenant->id]) }}" data-confirm="{{ __('Change the status of this business?') }}" data-confirm-ok="{{ __('app.actions.yes') }}">
                         @csrf

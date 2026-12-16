@@ -3,7 +3,7 @@
 @php
     $val = fn (string $key, $default = null) => old($key, $tenant?->{$key} ?? $default);
     $field = function (string $name, string $label, array $o = []) use ($val) {
-        return ['name' => $name, 'label' => $label, 'type' => $o['type'] ?? 'text', 'required' => $o['required'] ?? false, 'help' => $o['help'] ?? null, 'col' => $o['col'] ?? 6, 'value' => $o['value'] ?? $val($name), 'dir' => $o['dir'] ?? null];
+        return ['name' => $name, 'label' => $label, 'type' => $o['type'] ?? 'text', 'options' => $o['options'] ?? [], 'required' => $o['required'] ?? false, 'help' => $o['help'] ?? null, 'col' => $o['col'] ?? 6, 'value' => $o['value'] ?? $val($name), 'dir' => $o['dir'] ?? null];
     };
     $about = [
         $field('name', 'Name of the business', ['required' => true]),
@@ -12,7 +12,7 @@
         $field('domain', 'Own domain', ['help' => 'Leave empty to use the short name under :domain', 'value' => $tenant ? $val('domain') : old('domain')]),
     ];
     $licence = [
-        $field('plan', 'Plan', ['col' => 3, 'help' => 'starter or pro. Empty counts as starter.']),
+        $field('plan', 'Plan', ['col' => 3, 'type' => 'select', 'options' => ['starter' => 'Starter', 'pro' => 'Pro'], 'value' => $val('plan') ?: 'starter', 'help' => 'Pro adds sales, purchases, stock, the till and product pictures.']),
         $field('max_users', 'Users allowed', ['col' => 3, 'type' => 'number', 'help' => 'Empty means no limit']),
         $field('max_accounts', 'Accounts allowed', ['col' => 3, 'type' => 'number', 'help' => 'Empty means no limit']),
         $field('brand_name', 'White label: its own name', ['col' => 6, 'help' => 'Shown to its users instead of the name of the system, and the name of the company is left out. Empty: no white label.']),
@@ -48,7 +48,13 @@
                     @foreach ($fields as $f)
                         <div class="col-12 col-md-{{ $f['col'] }}">
                             <label class="form-label" for="t-{{ $f['name'] }}">{{ __($f['label']) }} @if ($f['required'])<span class="text-danger">*</span>@endif</label>
+                            @if ($f['type'] === 'select')
+                            <select class="form-select @error($f['name']) is-invalid @enderror" id="t-{{ $f['name'] }}" name="{{ $f['name'] }}">
+                                @foreach ($f['options'] as $v => $t)<option value="{{ $v }}" @selected((string) $f['value'] === (string) $v)>{{ $t }}</option>@endforeach
+                            </select>
+                            @else
                             <input type="{{ $f['type'] }}" class="form-control @error($f['name']) is-invalid @enderror" id="t-{{ $f['name'] }}" name="{{ $f['name'] }}" value="{{ $f['value'] }}" @if ($f['dir']) dir="{{ $f['dir'] }}" @endif @if ($f['type'] === 'password') autocomplete="new-password" @endif @required($f['required'])>
+                            @endif
                             @if ($f['help'])
                                 <div class="form-text">{{ __($f['help'], ['domain' => config('tenancy.base_domain')]) }}</div>
                             @endif

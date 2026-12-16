@@ -140,6 +140,7 @@ Route::middleware('central')->prefix('admin')->name('admin.')->group(function ()
             Route::get('tenants/{id}/edit', [TenantController::class, 'edit'])->name('tenants.edit')->whereNumber('id');
             Route::put('tenants/{id}', [TenantController::class, 'update'])->name('tenants.update')->whereNumber('id');
             Route::post('tenants/{id}/status', [TenantController::class, 'status'])->name('tenants.status')->whereNumber('id');
+            Route::post('tenants/{id}/plan', [TenantController::class, 'plan'])->name('tenants.plan')->whereNumber('id');
             Route::put('tenants/{id}/note', [$c.'ClientController', 'note'])->name('tenants.note')->whereNumber('id');
         });
         // requests made on the website

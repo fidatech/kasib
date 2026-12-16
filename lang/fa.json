@@ -3543,5 +3543,11 @@
     "Till": "صندوق فروش",
     "Too many photos in a moment. Try again in a minute.": "عکس‌های زیاد در یک لحظه. یک دقیقه بعد دوباره کوشش کنید.",
     "worth": "معادل",
-    "Till (POS)": "صندوق فروش (POS)"
+    "Till (POS)": "صندوق فروش (POS)",
+    "Move to Pro": "انتقال به Pro",
+    "Move to Starter": "انتقال به Starter",
+    "Move :name to Starter? Sales, purchases, stock, the till and the other Pro pages are hidden; their records are kept.": ":name به Starter منتقل شود؟ فروش، خرید، گدام، صندوق فروش و دیگر صفحات Pro پنهان می‌شوند؛ اسناد آن‌ها حفظ می‌مانند.",
+    "Move :name to Pro? Sales, purchases, stock, the till and the other Pro pages open at once.": ":name به Pro منتقل شود؟ فروش، خرید، گدام، صندوق فروش و دیگر صفحات Pro فوراً باز می‌شوند.",
+    ":name is now on the :plan plan.": ":name اکنون در نسخهٔ :plan است.",
+    "Pro adds sales, purchases, stock, the till and product pictures.": "Pro فروش، خرید، گدام، صندوق فروش و عکس اجناس را اضافه می‌کند."
 }

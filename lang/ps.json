@@ -3543,5 +3543,11 @@
     "Till": "د پلور صندوق",
     "Too many photos in a moment. Try again in a minute.": "په یوه شیبه کې ډېر عکسونه. یوه دقیقه وروسته بیا هڅه وکړئ.",
     "worth": "برابر",
-    "Till (POS)": "د پلور صندوق (POS)"
+    "Till (POS)": "د پلور صندوق (POS)",
+    "Move to Pro": "Pro ته لېږدول",
+    "Move to Starter": "Starter ته لېږدول",
+    "Move :name to Starter? Sales, purchases, stock, the till and the other Pro pages are hidden; their records are kept.": ":name دې Starter ته ولېږدول شي؟ پلور، پیرود، ګدام، د پلور صندوق او نورې Pro پاڼې پټیږي؛ د هغوی سندونه ساتل کیږي.",
+    "Move :name to Pro? Sales, purchases, stock, the till and the other Pro pages open at once.": ":name دې Pro ته ولېږدول شي؟ پلور، پیرود، ګدام، د پلور صندوق او نورې Pro پاڼې سمدستي خلاصیږي.",
+    ":name is now on the :plan plan.": ":name اوس په :plan نسخه کې دی.",
+    "Pro adds sales, purchases, stock, the till and product pictures.": "Pro پلور، پیرود، ګدام، د پلور صندوق او د جنسونو انځورونه زیاتوي."
 }
